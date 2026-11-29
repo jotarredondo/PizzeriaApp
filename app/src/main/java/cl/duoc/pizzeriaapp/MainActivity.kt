@@ -3,6 +3,11 @@ package cl.duoc.pizzeriaapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import cl.duoc.pizzeriaapp.ui.components.ResumenPizzeriaCard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,20 +15,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.pizzeriaapp.data.models.Cliente
-import cl.duoc.pizzeriaapp.data.models.DetallePedido
-import cl.duoc.pizzeriaapp.data.models.Pedido
-import cl.duoc.pizzeriaapp.data.models.PeriodoPromocion
-import cl.duoc.pizzeriaapp.data.models.Pizza
+import cl.duoc.pizzeriaapp.ui.components.CamposRegistro
+import cl.duoc.pizzeriaapp.ui.components.IndicadorProgreso
+import cl.duoc.pizzeriaapp.ui.components.MenuPizzeria
+import cl.duoc.pizzeriaapp.ui.components.PedidoDemostracion
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
-import java.text.NumberFormat
-import java.time.LocalDate
-import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -34,244 +36,242 @@ class MainActivity : ComponentActivity() {
             PizzeriaAppTheme {
                 val pizzeriaViewModel: PizzeriaViewModel = viewModel()
 
+                val cargando by pizzeriaViewModel.cargando.observeAsState(false)
+
+                val mensajeCarga by pizzeriaViewModel.mensajeCarga.observeAsState(
+                    "Procesando..."
+                )
+
+
+                var seccionActual by rememberSaveable {
+                    mutableStateOf("Inicio")
+                }
+
+                var contenidoVisible by remember {
+                    mutableStateOf(false)
+                }
+
+                val scope = rememberCoroutineScope()
+
+                LaunchedEffect(Unit) {
+                    contenidoVisible = true
+                }
+
+
                 Scaffold(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    topBar = {
+                        MenuPizzeria(
+                            seccionActual = seccionActual,
+                            onSeleccionar = { nuevaSeccion ->
+
+                                if (nuevaSeccion != seccionActual && contenidoVisible) {
+                                    contenidoVisible = false
+
+                                    scope.launch {
+                                        delay(350)
+                                        seccionActual = nuevaSeccion
+                                        contenidoVisible = true
+                                    }
+                                }
+                            }
+                        )
+                    }
                 ) { innerPadding ->
-                    PantallaPizzeria(
-                        viewModel = pizzeriaViewModel,
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
-        }
-    }
-}
 
-@Composable
-fun PantallaPizzeria(
-    viewModel: PizzeriaViewModel,
-    modifier: Modifier = Modifier
-) {
-    // Observar LiveData del ViewModel.
-    val resumen by viewModel.resumen.observeAsState()
-    val error by viewModel.error.observeAsState()
-
-    // Campos del formulario.
-    var nombre by rememberSaveable { mutableStateOf("") }
-    var telefono by rememberSaveable { mutableStateOf("") }
-    var direccion by rememberSaveable { mutableStateOf("") }
-    var correo by rememberSaveable { mutableStateOf("") }
-    var cantidadTexto by rememberSaveable { mutableStateOf("2") }
-    var mensajeLocal by rememberSaveable {
-        mutableStateOf<String?>(null)
-    }
-
-    // Reutilizar la lógica de la semana 4.
-    val pedidoDemo = remember { generarPedidoDemo() }
-
-    val moneda = remember {
-        NumberFormat.getCurrencyInstance(
-            Locale.forLanguageTag("es-CL")
-        ).apply {
-            minimumFractionDigits = 2
-            maximumFractionDigits = 2
-        }
-    }
-
-    fun crearCliente(): Cliente {
-        return Cliente(
-            nombre = nombre.trim(),
-            contacto = telefono.trim(),
-            direccion = direccion.trim().ifBlank {
-                "No informada"
-            },
-            correo = correo.trim().ifBlank {
-                "No informado"
-            }
-        )
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-
-        Text(
-            text = "Bienvenidos a la mejor pizzería de la ciudad",
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        // Resumen dinámico de la semana 5.
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "RESUMEN DE LA PIZZERÍA",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Text(
-                    "Clientes registrados: " +
-                            "${resumen?.totalClientes ?: 0}"
-                )
-
-                Text(
-                    "Pedidos realizados: " +
-                            "${resumen?.totalPedidos ?: 0}"
-                )
-
-                Text(
-                    "Último cliente: " +
-                            (resumen?.ultimoCliente ?: "Sin registros")
-                )
-            }
-        }
-
-        // Formulario de registro.
-        Text(
-            "Registrar cliente y pedido",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        OutlinedTextField(
-            value = nombre,
-            onValueChange = { nombre = it },
-            label = { Text("Nombre del cliente") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = telefono,
-            onValueChange = { telefono = it },
-            label = { Text("Teléfono") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = direccion,
-            onValueChange = { direccion = it },
-            label = { Text("Dirección (opcional)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it },
-            label = { Text("Correo (opcional)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = cantidadTexto,
-            onValueChange = { cantidadTexto = it },
-            label = { Text("Cantidad de pizzas (1-100)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Button(
-            onClick = {
-                if (nombre.isBlank() || telefono.isBlank()) {
-                    mensajeLocal = "Ingresa nombre y teléfono."
-                } else {
-                    viewModel.registrarCliente(crearCliente())
-                    mensajeLocal = null
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Registrar cliente")
-        }
-
-        Button(
-            onClick = {
-                val cantidad = cantidadTexto.toIntOrNull()
-
-                if (nombre.isBlank() || telefono.isBlank()) {
-                    mensajeLocal = "Ingresa nombre y teléfono."
-                } else if (cantidad == null || cantidad !in 1..100) {
-                    mensajeLocal = "Cantidad inválida. Usa 1 a 100."
-                } else {
-                    val cliente = crearCliente()
-
-                    val pizza = Pizza(
-                        nombre = "Pepperoni",
-                        precio = 9990.0,
-                        ingredientes = mapOf(
-                            "Masa" to 1,
-                            "Salsa" to 1,
-                            "Queso" to 2,
-                            "Pepperoni" to 1
-                        )
-                    )
-
-                    val pedido = Pedido(
-                        idPedido = 1001 +
-                                (resumen?.totalPedidos ?: 0),
-                        cliente = cliente,
-                        detalles = listOf(
-                            DetallePedido(pizza, cantidad)
+                    AnimatedVisibility(
+                        visible = contenidoVisible,
+                        enter = fadeIn(
+                            animationSpec = tween(durationMillis = 500)
                         ),
-                        fecha = LocalDate.now(),
-                        periodoPromocion = PeriodoPromocion(
-                            LocalDate.of(2026, 11, 1),
-                            LocalDate.of(2026, 11, 15)
+                        exit = fadeOut(
+                            animationSpec = tween(durationMillis = 300)
+                        ),
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        PantallaPizzeria(
+                            viewModel = pizzeriaViewModel,
+                            seccionActual = seccionActual
                         )
+                    }
+                }
+
+                if (cargando) {
+                    IndicadorProgreso(
+                        mensaje = mensajeCarga
                     )
 
-                    viewModel.registrarPedido(pedido)
-                    mensajeLocal = null
                 }
-            },
-            modifier = Modifier.fillMaxWidth()
+            }
+        }
+    }
+
+
+    @Composable
+    fun PantallaPizzeria(
+        viewModel: PizzeriaViewModel,
+        seccionActual: String,
+        modifier: Modifier = Modifier
+    ) {
+        val resumen by viewModel.resumen.observeAsState()
+        val error by viewModel.error.observeAsState()
+
+        var nombre by rememberSaveable { mutableStateOf("") }
+        var telefono by rememberSaveable { mutableStateOf("") }
+        var direccion by rememberSaveable { mutableStateOf("") }
+        var correo by rememberSaveable { mutableStateOf("") }
+        var cantidadTexto by rememberSaveable { mutableStateOf("2") }
+        var mensajeLocal by rememberSaveable {
+            mutableStateOf<String?>(null)
+        }
+
+        val pedidoDemo = remember { generarPedidoDemo() }
+
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Registrar pedido")
+
+            when (seccionActual) {
+
+                "Inicio" -> {
+                    Text(
+                        text = "Bienvenidos a la mejor pizzería de la ciudad",
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    ResumenPizzeriaCard(
+                        totalClientes = resumen?.totalClientes ?: 0,
+                        totalPedidos = resumen?.totalPedidos ?: 0,
+                        ultimoCliente = resumen?.ultimoCliente ?: "Sin registros"
+                    )
+
+                    Button(
+                        onClick = {
+                            viewModel.cargarResumen()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Actualizar resumen")
+                    }
+                }
+
+                "Clientes", "Pedidos" -> {
+                    Text(
+                        text = if (seccionActual == "Clientes")
+                            "Gestión de clientes"
+                        else
+                            "Registro de pedidos",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    CamposRegistro(
+                        nombre = nombre,
+                        onNombreChange = { nombre = it },
+                        telefono = telefono,
+                        onTelefonoChange = { telefono = it },
+                        direccion = direccion,
+                        onDireccionChange = { direccion = it },
+                        correo = correo,
+                        onCorreoChange = { correo = it },
+                        cantidad = cantidadTexto,
+                        onCantidadChange = { cantidadTexto = it }
+                    )
+
+                    if (seccionActual == "Clientes") {
+                        Button(
+                            onClick = {
+                                viewModel.registrarClienteFormulario(
+                                    nombre = nombre,
+                                    telefono = telefono,
+                                    direccion = direccion,
+                                    correo = correo
+                                )
+                                mensajeLocal = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Registrar cliente")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                val cantidad = cantidadTexto.toIntOrNull()
+
+                                if (cantidad == null) {
+                                    mensajeLocal =
+                                        "Ingresa una cantidad numérica válida."
+                                } else {
+                                    viewModel.registrarPedidoFormulario(
+                                        nombre = nombre,
+                                        telefono = telefono,
+                                        direccion = direccion,
+                                        correo = correo,
+                                        cantidad = cantidad
+                                    )
+                                    mensajeLocal = null
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Registrar pedido")
+                        }
+                    }
+
+                    mensajeLocal?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    error?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    ResumenPizzeriaCard(
+                        totalClientes = resumen?.totalClientes ?: 0,
+                        totalPedidos = resumen?.totalPedidos ?: 0,
+                        ultimoCliente = resumen?.ultimoCliente ?: "Sin registros"
+                    )
+                }
+
+                "Productos" -> {
+                    Text(
+                        text = "Productos",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Pizza Pepperoni",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text("Precio unitario: $9.990")
+                            Text("Disponible para registrar pedidos.")
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    PedidoDemostracion(
+                        pedido = pedidoDemo
+                    )
+                }
+            }
         }
-
-        mensajeLocal?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        error?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        HorizontalDivider()
-
-        // Mantener el ejemplo desarrollado en semana 4.
-        Text(
-            "PEDIDO DE DEMOSTRACIÓN",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Text("Cliente: ${pedidoDemo.nombreCliente}")
-        Text("Producto: ${pedidoDemo.nombreProducto}")
-        Text("Cantidad: ${pedidoDemo.cantidad}")
-        Text("Subtotal: ${moneda.format(pedidoDemo.subtotal)}")
-        Text("Descuento: ${moneda.format(pedidoDemo.descuento)}")
-        Text("IVA (19%): ${moneda.format(pedidoDemo.impuesto)}")
-
-        Text(
-            "Total: ${moneda.format(pedidoDemo.total)}",
-            style = MaterialTheme.typography.titleLarge
-        )
     }
 }
 
