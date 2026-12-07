@@ -34,13 +34,25 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PizzeriaAppTheme {
-                val pizzeriaViewModel: PizzeriaViewModel = viewModel()
+                val registroViewModel: RegistroViewModel = viewModel(
+                    factory = RegistroViewModel.Factory
+                )
 
-                val cargando by pizzeriaViewModel.cargando.observeAsState(false)
+                val cargando by registroViewModel.cargando.observeAsState(false)
 
-                val mensajeCarga by pizzeriaViewModel.mensajeCarga.observeAsState(
+                val mensajeCarga by registroViewModel.mensajeCarga.observeAsState(
                     "Procesando..."
                 )
+
+                val consultaViewModel: ConsultaViewModel = viewModel(
+                    factory = ConsultaViewModel.Factory
+                )
+
+                val mainViewModel: MainViewModel = viewModel(
+                    factory = MainViewModel.Factory
+                )
+
+                val cargandoResumen by mainViewModel.cargando.observeAsState(false)
 
 
                 var seccionActual by rememberSaveable {
@@ -90,31 +102,64 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.padding(innerPadding)
                     ) {
                         PantallaPizzeria(
-                            viewModel = pizzeriaViewModel,
+                            registroViewModel = registroViewModel,
+                            mainViewModel = mainViewModel,
+                            consultaViewModel = consultaViewModel,
                             seccionActual = seccionActual
                         )
                     }
                 }
 
-                if (cargando) {
+                if (cargando || cargandoResumen) {
                     IndicadorProgreso(
-                        mensaje = mensajeCarga
+                        mensaje = if (cargandoResumen) {
+                            "Generando resumen..."
+                        } else {
+                            mensajeCarga
+                        }
                     )
-
                 }
             }
         }
     }
 
-
     @Composable
     fun PantallaPizzeria(
-        viewModel: PizzeriaViewModel,
+        registroViewModel: RegistroViewModel,
+        mainViewModel: MainViewModel,
+        consultaViewModel: ConsultaViewModel,
         seccionActual: String,
         modifier: Modifier = Modifier
     ) {
-        val resumen by viewModel.resumen.observeAsState()
-        val error by viewModel.error.observeAsState()
+        val resumen by registroViewModel.resumen.observeAsState()
+        val error by registroViewModel.error.observeAsState()
+
+        val resumenInicio by mainViewModel.resumen.observeAsState()
+
+        val errorInicio by mainViewModel.error.observeAsState()
+
+
+        val productos by consultaViewModel.productos.observeAsState(
+            emptyList()
+        )
+
+        val cargandoProductos by consultaViewModel.cargando.observeAsState(
+            false
+        )
+
+        val errorConsulta by consultaViewModel.error.observeAsState()
+
+        LaunchedEffect(seccionActual) {
+            if (seccionActual == "Productos") {
+                consultaViewModel.cargarProductos()
+            }
+        }
+
+        val moneda = remember {
+            java.text.NumberFormat.getCurrencyInstance(
+                java.util.Locale.forLanguageTag("es-CL")
+            )
+        }
 
         var nombre by rememberSaveable { mutableStateOf("") }
         var telefono by rememberSaveable { mutableStateOf("") }
@@ -137,7 +182,9 @@ class MainActivity : ComponentActivity() {
 
             when (seccionActual) {
 
+
                 "Inicio" -> {
+
                     Text(
                         text = "Bienvenidos a la mejor pizzería de la ciudad",
                         style = MaterialTheme.typography.headlineMedium,
@@ -146,20 +193,28 @@ class MainActivity : ComponentActivity() {
                     )
 
                     ResumenPizzeriaCard(
-                        totalClientes = resumen?.totalClientes ?: 0,
-                        totalPedidos = resumen?.totalPedidos ?: 0,
-                        ultimoCliente = resumen?.ultimoCliente ?: "Sin registros"
+                        totalClientes = resumenInicio?.totalClientes ?: 0,
+                        totalPedidos = resumenInicio?.totalPedidos ?: 0,
+                        ultimoCliente = resumenInicio?.ultimoCliente ?: "Sin registros"
                     )
 
                     Button(
                         onClick = {
-                            viewModel.cargarResumen()
+                            mainViewModel.cargarResumen()
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Actualizar resumen")
                     }
+
+                    errorInicio?.let { mensaje ->
+                        Text(
+                            text = mensaje,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
+
 
                 "Clientes", "Pedidos" -> {
                     Text(
@@ -186,7 +241,7 @@ class MainActivity : ComponentActivity() {
                     if (seccionActual == "Clientes") {
                         Button(
                             onClick = {
-                                viewModel.registrarClienteFormulario(
+                                registroViewModel.registrarCliente(
                                     nombre = nombre,
                                     telefono = telefono,
                                     direccion = direccion,
@@ -207,7 +262,7 @@ class MainActivity : ComponentActivity() {
                                     mensajeLocal =
                                         "Ingresa una cantidad numérica válida."
                                 } else {
-                                    viewModel.registrarPedidoFormulario(
+                                    registroViewModel.registrarPedido(
                                         nombre = nombre,
                                         telefono = telefono,
                                         direccion = direccion,
@@ -244,32 +299,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                "Productos" -> {
-                    Text(
-                        text = "Productos",
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                "Productos" -> consultaViewModel.cargarProductos()
 
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Pizza Pepperoni",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                            Text("Precio unitario: $9.990")
-                            Text("Disponible para registrar pedidos.")
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    PedidoDemostracion(
-                        pedido = pedidoDemo
-                    )
-                }
             }
         }
     }

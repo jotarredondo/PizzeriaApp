@@ -8,13 +8,13 @@ import cl.duoc.pizzeriaapp.data.models.Pizza
 import cl.duoc.pizzeriaapp.utils.Validaciones
 import java.time.LocalDate
 
-data class ResumenPizzeria(
+data class ResumenPizzeria (
     val totalClientes: Int,
     val totalPedidos: Int,
     val ultimoCliente: String
 )
 
-class RegistroPizzeria {
+class RegistroPizzeria : PizzeriaRepository {
 
     private val clientes = mutableListOf<Cliente>()
     private val pedidos = mutableListOf<Pedido>()
@@ -72,7 +72,7 @@ class RegistroPizzeria {
     }
 
     // Registrar cliente utilizando datos del formulario.
-    fun registrarCliente(
+    override fun registrarCliente(
         nombre: String,
         telefono: String,
         direccion: String,
@@ -87,7 +87,7 @@ class RegistroPizzeria {
     }
 
     // Construir y registrar un pedido.
-    fun registrarPedido(
+    override fun registrarPedido(
         nombre: String,
         telefono: String,
         direccion: String,
@@ -131,7 +131,7 @@ class RegistroPizzeria {
     }
 
 
-    fun obtenerResumen(): ResumenPizzeria {
+    override fun obtenerResumen(): ResumenPizzeria {
         return ResumenPizzeria(
             totalClientes = clientes.size,
             totalPedidos = pedidos.size,

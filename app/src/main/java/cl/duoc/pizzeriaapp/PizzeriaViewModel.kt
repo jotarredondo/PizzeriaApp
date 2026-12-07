@@ -7,15 +7,19 @@ import androidx.lifecycle.viewModelScope
 
 import cl.duoc.pizzeriaapp.data.RegistroPizzeria
 import cl.duoc.pizzeriaapp.data.ResumenPizzeria
-import cl.duoc.pizzeriaapp.data.models.Cliente
-import cl.duoc.pizzeriaapp.data.models.Pedido
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class PizzeriaViewModel : ViewModel() {
+import cl.duoc.pizzeriaapp.data.PizzeriaRepository
+import kotlinx.coroutines.CancellationException
 
-    private val registro = RegistroPizzeria()
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+
+class PizzeriaViewModel(
+    private val registro: PizzeriaRepository) : ViewModel() {
 
     private val _resumen = MutableLiveData(
         registro.obtenerResumen()
@@ -32,6 +36,7 @@ class PizzeriaViewModel : ViewModel() {
     private val _mensajeCarga = MutableLiveData("Procesando...")
     val mensajeCarga: LiveData<String> = _mensajeCarga
 
+
     private fun ejecutarConProgreso(
         mensaje: String,
         operacion: () -> ResumenPizzeria
@@ -43,30 +48,29 @@ class PizzeriaViewModel : ViewModel() {
             _mensajeCarga.value = mensaje
 
             try {
-                // Simulación de procesamiento para la actividad.
+                // Simulación de procesamiento de la semana 6.
                 delay(1200)
 
                 _resumen.value = operacion()
                 _error.value = null
 
+            } catch (e: CancellationException) {
+                // Respetar la cancelación de la corrutina.
+                throw e
+
             } catch (e: IllegalArgumentException) {
+                // Mostrar errores de validación.
                 _error.value = e.message
 
+            } catch (e: Exception) {
+                // Evitar mostrar detalles técnicos al usuario.
+                _error.value =
+                    "Error inesperado al procesar la operación."
+
             } finally {
+                // Desactivar el indicador incluso ante un error.
                 _cargando.value = false
             }
-        }
-    }
-
-    fun registrarCliente(cliente: Cliente) {
-        ejecutarConProgreso("Registrando cliente...") {
-            registro.registrarCliente(cliente)
-        }
-    }
-
-    fun registrarPedido(pedido: Pedido) {
-        ejecutarConProgreso("Registrando pedido...") {
-            registro.registrarPedido(pedido)
         }
     }
 
@@ -102,4 +106,15 @@ class PizzeriaViewModel : ViewModel() {
             registro.obtenerResumen()
         }
     }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                PizzeriaViewModel(
+                    PizzeriaContainer.repository
+                )
+            }
+        }
+    }
+
 }
