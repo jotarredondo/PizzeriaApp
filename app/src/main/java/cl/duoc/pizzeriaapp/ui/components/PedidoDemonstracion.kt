@@ -1,12 +1,10 @@
 package cl.duoc.pizzeriaapp.ui.components
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 
-import cl.duoc.pizzeriaapp.ResumenPedido
+import cl.duoc.pizzeriaapp.data.ResumenPedido
 
 import java.text.NumberFormat
 import java.util.Locale

@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp
+package cl.duoc.pizzeriaapp.data
 
 import cl.duoc.pizzeriaapp.data.models.Cliente
 import cl.duoc.pizzeriaapp.data.models.DetallePedido

@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import cl.duoc.pizzeriaapp.ui.components.ResumenPizzeriaCard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,13 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.pizzeriaapp.ui.components.CamposRegistro
+import cl.duoc.pizzeriaapp.data.generarPedidoDemo
 import cl.duoc.pizzeriaapp.ui.components.IndicadorProgreso
 import cl.duoc.pizzeriaapp.ui.components.MenuPizzeria
-import cl.duoc.pizzeriaapp.ui.components.PedidoDemostracion
+import cl.duoc.pizzeriaapp.ui.screens.InicioScreen
+import cl.duoc.pizzeriaapp.ui.screens.ProductoScreen
+import cl.duoc.pizzeriaapp.ui.screens.RegistroScreen
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,27 +150,19 @@ class MainActivity : ComponentActivity() {
         val errorConsulta by consultaViewModel.error.observeAsState()
 
         LaunchedEffect(seccionActual) {
-            if (seccionActual == "Productos") {
-                consultaViewModel.cargarProductos()
+            when (seccionActual) {
+
+                "Inicio" -> {
+                    mainViewModel.actualizarResumen()
+                }
+
+                "Productos" -> {
+                    consultaViewModel.cargarProductos()
+                }
             }
         }
 
-        val moneda = remember {
-            java.text.NumberFormat.getCurrencyInstance(
-                java.util.Locale.forLanguageTag("es-CL")
-            )
-        }
-
-        var nombre by rememberSaveable { mutableStateOf("") }
-        var telefono by rememberSaveable { mutableStateOf("") }
-        var direccion by rememberSaveable { mutableStateOf("") }
-        var correo by rememberSaveable { mutableStateOf("") }
-        var cantidadTexto by rememberSaveable { mutableStateOf("2") }
-        var mensajeLocal by rememberSaveable {
-            mutableStateOf<String?>(null)
-        }
-
-        val pedidoDemo = remember { generarPedidoDemo() }
+        val pedidoDemo = consultaViewModel.pedidoDemo
 
         Column(
             modifier = modifier
@@ -182,125 +174,34 @@ class MainActivity : ComponentActivity() {
 
             when (seccionActual) {
 
-
                 "Inicio" -> {
-
-                    Text(
-                        text = "Bienvenidos a la mejor pizzería de la ciudad",
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    ResumenPizzeriaCard(
-                        totalClientes = resumenInicio?.totalClientes ?: 0,
-                        totalPedidos = resumenInicio?.totalPedidos ?: 0,
-                        ultimoCliente = resumenInicio?.ultimoCliente ?: "Sin registros"
-                    )
-
-                    Button(
-                        onClick = {
+                    InicioScreen(
+                        resumen = resumenInicio,
+                        error = errorInicio,
+                        onActualizarResumen = {
                             mainViewModel.cargarResumen()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Actualizar resumen")
-                    }
-
-                    errorInicio?.let { mensaje ->
-                        Text(
-                            text = mensaje,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
+                        }
+                    )
                 }
-
 
                 "Clientes", "Pedidos" -> {
-                    Text(
-                        text = if (seccionActual == "Clientes")
-                            "Gestión de clientes"
-                        else
-                            "Registro de pedidos",
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-
-                    CamposRegistro(
-                        nombre = nombre,
-                        onNombreChange = { nombre = it },
-                        telefono = telefono,
-                        onTelefonoChange = { telefono = it },
-                        direccion = direccion,
-                        onDireccionChange = { direccion = it },
-                        correo = correo,
-                        onCorreoChange = { correo = it },
-                        cantidad = cantidadTexto,
-                        onCantidadChange = { cantidadTexto = it }
-                    )
-
-                    if (seccionActual == "Clientes") {
-                        Button(
-                            onClick = {
-                                registroViewModel.registrarCliente(
-                                    nombre = nombre,
-                                    telefono = telefono,
-                                    direccion = direccion,
-                                    correo = correo
-                                )
-                                mensajeLocal = null
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Registrar cliente")
-                        }
-                    } else {
-                        Button(
-                            onClick = {
-                                val cantidad = cantidadTexto.toIntOrNull()
-
-                                if (cantidad == null) {
-                                    mensajeLocal =
-                                        "Ingresa una cantidad numérica válida."
-                                } else {
-                                    registroViewModel.registrarPedido(
-                                        nombre = nombre,
-                                        telefono = telefono,
-                                        direccion = direccion,
-                                        correo = correo,
-                                        cantidad = cantidad
-                                    )
-                                    mensajeLocal = null
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Registrar pedido")
-                        }
-                    }
-
-                    mensajeLocal?.let {
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    error?.let {
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    ResumenPizzeriaCard(
-                        totalClientes = resumen?.totalClientes ?: 0,
-                        totalPedidos = resumen?.totalPedidos ?: 0,
-                        ultimoCliente = resumen?.ultimoCliente ?: "Sin registros"
+                    RegistroScreen(
+                        seccionActual = seccionActual,
+                        resumen = resumen,
+                        error = error,
+                        onRegistrarCliente = registroViewModel::registrarCliente,
+                        onRegistrarPedido = registroViewModel::registrarPedido
                     )
                 }
 
-                "Productos" -> consultaViewModel.cargarProductos()
-
+                "Productos" -> {
+                    ProductoScreen(
+                        productos = productos,
+                        cargando = cargandoProductos,
+                        error = errorConsulta,
+                        pedidoDemo = pedidoDemo
+                    )
+                }
             }
         }
     }

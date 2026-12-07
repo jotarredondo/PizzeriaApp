@@ -3,7 +3,6 @@ package cl.duoc.pizzeriaapp.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.*
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +20,8 @@ fun CamposRegistro(
     correo: String,
     onCorreoChange: (String) -> Unit,
     cantidad: String,
-    onCantidadChange: (String) -> Unit
+    onCantidadChange: (String) -> Unit,
+    mostrarCantidad: Boolean = false
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -58,12 +58,14 @@ fun CamposRegistro(
             modifier = Modifier.fillMaxWidth()
         )
 
-        OutlinedTextField(
-            value = cantidad,
-            onValueChange = onCantidadChange,
-            label = { Text("Cantidad de pizzas (1-100)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (mostrarCantidad) {
+            OutlinedTextField(
+                value = cantidad,
+                onValueChange = onCantidadChange,
+                label = { Text("Cantidad de pizzas (1-100)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

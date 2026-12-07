@@ -14,9 +14,14 @@ import cl.duoc.pizzeriaapp.data.models.Producto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+import cl.duoc.pizzeriaapp.data.ResumenPedido
+import cl.duoc.pizzeriaapp.data.generarPedidoDemo
+
 class ConsultaViewModel(
     private val repository: ProductoRepository
 ) : ViewModel() {
+
+    val pedidoDemo: ResumenPedido = generarPedidoDemo()
 
     private val _productos =
         MutableLiveData<List<Producto>>(emptyList())
