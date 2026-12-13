@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 
 class RegistroPizzeriaTest {
 
@@ -69,4 +70,94 @@ class RegistroPizzeriaTest {
             101
         )
     }
+
+
+    private fun registrarPedidoPrueba() {
+        registro.registrarPedido(
+            nombre = "Ana Pérez",
+            telefono = "912345678",
+            direccion = "Santiago",
+            correo = "ana@test.com",
+            cantidad = 2
+        )
+    }
+
+    @Test
+    fun listarPedidosRegistrados() {
+        registrarPedidoPrueba()
+
+        val pedidos = registro.obtenerPedidos()
+
+        assertEquals(1, pedidos.size)
+        assertEquals("Ana Pérez", pedidos[0].nombreCliente)
+        assertEquals(2, pedidos[0].cantidad)
+        assertEquals(EstadoPedido.PENDIENTE, pedidos[0].estado)
+    }
+
+    @Test
+    fun avanzarPedidoHastaEntregado() {
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos().first().idPedido
+
+        val estadosEsperados = listOf(
+            EstadoPedido.EN_PREPARACION,
+            EstadoPedido.LISTO,
+            EstadoPedido.EN_CAMINO,
+            EstadoPedido.ENTREGADO
+        )
+
+        estadosEsperados.forEach { estadoEsperado ->
+            val pedido = registro.avanzarEstadoPedido(idPedido)
+
+            assertEquals(estadoEsperado, pedido.estado)
+        }
+
+        assertEquals(
+            EstadoPedido.ENTREGADO,
+            registro.obtenerPedidos().first().estado
+        )
+    }
+
+    @Test
+    fun cancelarPedidoPendiente() {
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos().first().idPedido
+
+        val pedido = registro.cancelarPedido(idPedido)
+
+        assertEquals(EstadoPedido.CANCELADO, pedido.estado)
+
+        assertEquals(
+            EstadoPedido.CANCELADO,
+            registro.obtenerPedidos().first().estado
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun noPermitirAvanzarPedidoCancelado() {
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos().first().idPedido
+
+        registro.cancelarPedido(idPedido)
+
+        registro.avanzarEstadoPedido(idPedido)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun noPermitirAvanzarPedidoEntregado() {
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos().first().idPedido
+
+        repeat(4) {
+            registro.avanzarEstadoPedido(idPedido)
+        }
+
+        // Un pedido entregado no puede avanzar nuevamente.
+        registro.avanzarEstadoPedido(idPedido)
+    }
+
 }

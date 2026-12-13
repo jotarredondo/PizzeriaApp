@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.List
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +48,8 @@ fun MenuPizzeria(
                             "Inicio" to Icons.Default.Home,
                             "Clientes" to Icons.Default.People,
                             "Productos" to Icons.Default.LocalPizza,
-                            "Pedidos" to Icons.Default.ShoppingCart
+                            "Pedidos" to Icons.Default.ShoppingCart,
+                            "Seguimiento" to Icons.Default.List
                         )
 
                     opciones.forEach { (titulo, icono) ->

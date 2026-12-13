@@ -18,4 +18,15 @@ interface PizzeriaRepository {
         correo: String,
         cantidad: Int
     ): ResumenPizzeria
+
+    fun obtenerPedidos(): List<PedidoResumen>
+
+    fun avanzarEstadoPedido(
+        idPedido: Int
+    ): PedidoResumen
+
+    fun cancelarPedido(
+        idPedido: Int
+    ): PedidoResumen
+
 }

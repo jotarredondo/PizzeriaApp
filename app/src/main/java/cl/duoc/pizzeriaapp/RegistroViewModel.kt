@@ -14,6 +14,8 @@ import cl.duoc.pizzeriaapp.data.ResumenPizzeria
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.data.PedidoResumen
+import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 
 class RegistroViewModel(
     private val repository: PizzeriaRepository
@@ -25,6 +27,14 @@ class RegistroViewModel(
     )
     val resumen: LiveData<ResumenPizzeria> = _resumen
 
+
+    private val _pedidos = MutableLiveData<List<PedidoResumen>>(
+        repository.obtenerPedidos()
+    )
+
+    val pedidos: LiveData<List<PedidoResumen>> = _pedidos
+
+
     // Estado de procesamiento.
     private val _cargando = MutableLiveData(false)
     val cargando: LiveData<Boolean> = _cargando
@@ -35,6 +45,17 @@ class RegistroViewModel(
     // Manejo de errores.
     private val _error = MutableLiveData<String?>(null)
     val error: LiveData<String?> = _error
+
+
+    private val _avisoPedido =
+        MutableLiveData<PedidoResumen?>(null)
+
+    val avisoPedido: LiveData<PedidoResumen?> = _avisoPedido
+
+    fun consumirAvisoPedido() {
+        _avisoPedido.value = null
+    }
+
 
     private fun ejecutarRegistro(
         mensaje: String,
@@ -52,6 +73,7 @@ class RegistroViewModel(
                 delay(1200)
 
                 _resumen.value = operacion()
+                _pedidos.value = repository.obtenerPedidos()
 
             } catch (e: CancellationException) {
                 throw e
@@ -93,6 +115,43 @@ class RegistroViewModel(
             repository.registrarPedido(
                 nombre, telefono, direccion, correo, cantidad
             )
+        }
+    }
+
+
+    fun cargarPedidos() {
+        try {
+            _pedidos.value = repository.obtenerPedidos()
+            _error.value = null
+        } catch (e: Exception) {
+            _error.value = "Error al consultar los pedidos."
+        }
+    }
+
+
+    fun avanzarEstadoPedido(idPedido: Int) {
+
+        ejecutarRegistro("Actualizando estado del pedido...") {
+
+            val pedidoActualizado =
+                repository.avanzarEstadoPedido(idPedido)
+
+            if (
+                pedidoActualizado.estado == EstadoPedido.EN_CAMINO ||
+                pedidoActualizado.estado == EstadoPedido.ENTREGADO
+            ) {
+                _avisoPedido.value = pedidoActualizado
+            }
+
+            repository.obtenerResumen()
+        }
+    }
+
+
+    fun cancelarPedido(idPedido: Int) {
+        ejecutarRegistro("Cancelando pedido...") {
+            repository.cancelarPedido(idPedido)
+            repository.obtenerResumen()
         }
     }
 

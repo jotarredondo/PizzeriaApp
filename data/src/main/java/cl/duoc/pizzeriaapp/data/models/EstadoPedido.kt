@@ -6,5 +6,6 @@ enum class EstadoPedido(val descripcion: String) {
     LISTO("Listo"),
     EN_CAMINO("En camino"),
     ENTREGADO("Entregado"),
-    RECHAZADO("Rechazado")
+    RECHAZADO("Rechazado"),
+    CANCELADO("Cancelado")
 }

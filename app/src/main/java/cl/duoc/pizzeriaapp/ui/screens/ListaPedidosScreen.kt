@@ -1,0 +1,121 @@
+package cl.duoc.pizzeriaapp.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+import cl.duoc.pizzeriaapp.data.PedidoResumen
+import cl.duoc.pizzeriaapp.data.models.EstadoPedido
+
+import java.text.NumberFormat
+import java.util.Locale
+
+@Composable
+fun ListadoPedidosScreen(
+    pedidos: List<PedidoResumen>,
+    cargando: Boolean,
+    error: String?,
+    onActualizar: (Int) -> Unit,
+    onCancelar: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val moneda = remember {
+        NumberFormat.getCurrencyInstance(
+            Locale.forLanguageTag("es-CL")
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            horizontal = 20.dp,
+            vertical = 16.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                text = "Seguimiento de pedidos",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+
+        if (error != null) {
+            item {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        if (pedidos.isEmpty()) {
+            item {
+                Text("Todavía no existen pedidos registrados.")
+            }
+        }
+
+        items(
+            items = pedidos,
+            key = { it.idPedido }
+        ) { pedido ->
+
+            val estadoFinal = pedido.estado in listOf(
+                EstadoPedido.ENTREGADO,
+                EstadoPedido.CANCELADO,
+                EstadoPedido.RECHAZADO
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Pedido #${pedido.idPedido}",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Text("Cliente: ${pedido.nombreCliente}")
+
+                    Text("Cantidad: ${pedido.cantidad}")
+
+                    Text("Total: ${moneda.format(pedido.total)}")
+
+                    Text(
+                        text = "Estado: ${pedido.estado.descripcion}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Button(
+                        onClick = {
+                            onActualizar(pedido.idPedido)
+                        },
+                        enabled = !estadoFinal && !cargando,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Avanzar estado")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            onCancelar(pedido.idPedido)
+                        },
+                        enabled = !estadoFinal && !cargando,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Cancelar pedido")
+                    }
+                }
+            }
+        }
+    }
+}

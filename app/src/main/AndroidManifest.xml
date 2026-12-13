@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <uses-permission
+        android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <permission
+        android:name="cl.duoc.pizzeriaapp.permission.READ_PEDIDOS"
+        android:protectionLevel="signature" />
 
     <application
         android:allowBackup="true"
@@ -23,6 +32,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".SeguimientoActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp" />
+        <service
+            android:name=".services.NotificacionPedidoService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <provider
+            android:name=".providers.PedidosContentProvider"
+            android:authorities="cl.duoc.pizzeriaapp.pedidos"
+            android:exported="true"
+            android:readPermission="cl.duoc.pizzeriaapp.permission.READ_PEDIDOS"
+            android:writePermission="cl.duoc.pizzeriaapp.permission.READ_PEDIDOS"
+            android:grantUriPermissions="true" />
+
     </application>
 
 </manifest>

@@ -7,6 +7,7 @@ import cl.duoc.pizzeriaapp.data.models.PeriodoPromocion
 import cl.duoc.pizzeriaapp.data.models.Pizza
 import cl.duoc.pizzeriaapp.utils.Validaciones
 import java.time.LocalDate
+import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 
 data class ResumenPizzeria (
     val totalClientes: Int,
@@ -18,6 +19,17 @@ class RegistroPizzeria : PizzeriaRepository {
 
     private val clientes = mutableListOf<Cliente>()
     private val pedidos = mutableListOf<Pedido>()
+
+
+    private fun Pedido.toResumen(): PedidoResumen {
+        return PedidoResumen(
+            idPedido = idPedido,
+            nombreCliente = cliente.nombre,
+            estado = estado,
+            cantidad = detalles.sumOf { it.cantidad },
+            total = calcularTotal()
+        )
+    }
 
     fun registrarCliente(cliente: Cliente): ResumenPizzeria {
         require(Validaciones.nombreClienteValido(cliente.nombre)) {
@@ -128,6 +140,69 @@ class RegistroPizzeria : PizzeriaRepository {
         )
 
         return registrarPedido(pedido)
+    }
+
+    override fun obtenerPedidos(): List<PedidoResumen> {
+        return pedidos.map { it.toResumen() }
+    }
+
+
+    override fun avanzarEstadoPedido(
+        idPedido: Int
+    ): PedidoResumen {
+
+        val pedido = pedidos.find { it.idPedido == idPedido }
+            ?: throw IllegalArgumentException(
+                "No se encontró el pedido."
+            )
+
+        val siguienteEstado = when (pedido.estado) {
+            EstadoPedido.PENDIENTE ->
+                EstadoPedido.EN_PREPARACION
+
+            EstadoPedido.EN_PREPARACION ->
+                EstadoPedido.LISTO
+
+            EstadoPedido.LISTO ->
+                EstadoPedido.EN_CAMINO
+
+            EstadoPedido.EN_CAMINO ->
+                EstadoPedido.ENTREGADO
+
+            EstadoPedido.ENTREGADO,
+            EstadoPedido.RECHAZADO,
+            EstadoPedido.CANCELADO ->
+                throw IllegalArgumentException(
+                    "Este pedido ya no puede actualizarse."
+                )
+        }
+
+        pedido.cambiarEstado(siguienteEstado)
+
+        return pedido.toResumen()
+    }
+
+
+    override fun cancelarPedido(
+        idPedido: Int
+    ): PedidoResumen {
+
+        val pedido = pedidos.find { it.idPedido == idPedido }
+            ?: throw IllegalArgumentException(
+                "No se encontró el pedido."
+            )
+
+        require(
+            pedido.estado != EstadoPedido.ENTREGADO &&
+                    pedido.estado != EstadoPedido.CANCELADO &&
+                    pedido.estado != EstadoPedido.RECHAZADO
+        ) {
+            "El pedido no puede cancelarse en su estado actual."
+        }
+
+        pedido.cambiarEstado(EstadoPedido.CANCELADO)
+
+        return pedido.toResumen()
     }
 
 
