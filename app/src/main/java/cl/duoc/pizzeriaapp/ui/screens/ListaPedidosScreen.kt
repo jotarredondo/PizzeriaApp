@@ -22,6 +22,7 @@ fun ListadoPedidosScreen(
     error: String?,
     onActualizar: (Int) -> Unit,
     onCancelar: (Int) -> Unit,
+    onCompartir: ((PedidoResumen) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val moneda = remember {
@@ -113,6 +114,17 @@ fun ListadoPedidosScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Cancelar pedido")
+                    }
+                    if (onCompartir != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onCompartir(pedido)
+                            },
+                            enabled = !cargando,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Compartir pedido")
+                        }
                     }
                 }
             }

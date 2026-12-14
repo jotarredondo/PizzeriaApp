@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        abrirPedidoDesdeEnlace(intent)
 
         setContent {
             PizzeriaAppTheme {
@@ -66,45 +67,43 @@ class MainActivity : ComponentActivity() {
 
                 val scope = rememberCoroutineScope()
 
+                val navegarA: (String) -> Unit = { destino ->
+
+                    if (destino == "Seguimiento") {
+
+                        val intent = Intent(
+                            this@MainActivity,
+                            SeguimientoActivity::class.java
+                        )
+
+                        startActivity(intent)
+
+                    } else if (
+                        destino != seccionActual &&
+                        contenidoVisible
+                    ) {
+
+                        contenidoVisible = false
+
+                        scope.launch {
+                            delay(350)
+                            seccionActual = destino
+                            contenidoVisible = true
+                        }
+                    }
+                }
+
+
                 LaunchedEffect(Unit) {
                     contenidoVisible = true
                 }
-
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     topBar = {
                         MenuPizzeria(
                             seccionActual = seccionActual,
-
-                            onSeleccionar = { nuevaSeccion ->
-
-                                if (nuevaSeccion == "Seguimiento") {
-
-                                    // Navegación mediante Intent explícito.
-                                    val intent = Intent(
-                                        this@MainActivity,
-                                        SeguimientoActivity::class.java
-                                    )
-
-                                    startActivity(intent)
-
-                                } else if (
-                                    nuevaSeccion != seccionActual &&
-                                    contenidoVisible
-                                ) {
-
-                                    // Conservar las animaciones anteriores.
-                                    contenidoVisible = false
-
-                                    scope.launch {
-                                        delay(350)
-                                        seccionActual = nuevaSeccion
-                                        contenidoVisible = true
-                                    }
-                                }
-                            }
-
+                            onSeleccionar = navegarA
                         )
                     }
                 ) { innerPadding ->
@@ -123,7 +122,8 @@ class MainActivity : ComponentActivity() {
                             registroViewModel = registroViewModel,
                             mainViewModel = mainViewModel,
                             consultaViewModel = consultaViewModel,
-                            seccionActual = seccionActual
+                            seccionActual = seccionActual,
+                            onNavegar = navegarA
                         )
                     }
                 }
@@ -141,12 +141,45 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private fun abrirPedidoDesdeEnlace(enlace: Intent?) {
+
+        if (enlace?.action != Intent.ACTION_VIEW) return
+
+        val uri = enlace.data ?: return
+
+        if (uri.scheme != "pizzeriaapp" ||
+            uri.host != "pedido"
+        ) return
+
+        // Validar que exista exactamente un segmento numérico.
+        val idPedido = uri.pathSegments
+            .singleOrNull()
+            ?.toIntOrNull()
+            ?: return
+
+        if (idPedido <= 0) return
+
+        // Navegar mediante Intent explícito a Seguimiento.
+        val intentSeguimiento = Intent(
+            this,
+            SeguimientoActivity::class.java
+        ).apply {
+            putExtra("pedido_enlace_id", idPedido)
+        }
+
+        startActivity(intentSeguimiento)
+    }
+
+
+
     @Composable
     fun PantallaPizzeria(
         registroViewModel: RegistroViewModel,
         mainViewModel: MainViewModel,
         consultaViewModel: ConsultaViewModel,
         seccionActual: String,
+        onNavegar: (String) -> Unit,
         modifier: Modifier = Modifier
     ) {
         val resumen by registroViewModel.resumen.observeAsState()
@@ -221,7 +254,8 @@ class MainActivity : ComponentActivity() {
                             error = errorInicio,
                             onActualizarResumen = {
                                 mainViewModel.cargarResumen()
-                            }
+                            },
+                            onNavegar = onNavegar
                         )
                     }
 

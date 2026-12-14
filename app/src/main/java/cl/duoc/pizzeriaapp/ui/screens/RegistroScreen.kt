@@ -30,6 +30,15 @@ fun RegistroScreen(
 
     val esPedido = seccionActual == "Pedidos"
 
+    val datosClienteValidos =
+        nombre.isNotBlank() && telefono.isNotBlank()
+
+    val cantidadValida =
+        cantidadTexto.toIntOrNull()?.let {
+            it in 1..100
+        } ?: false
+
+
     Text(
         text = if (esPedido) {
             "Registro de pedidos"
@@ -55,6 +64,7 @@ fun RegistroScreen(
 
     if (esPedido) {
         Button(
+            enabled = datosClienteValidos && cantidadValida,
             onClick = {
                 val cantidad = cantidadTexto.toIntOrNull()
 
@@ -79,6 +89,7 @@ fun RegistroScreen(
 
     } else {
         Button(
+            enabled = datosClienteValidos,
             onClick = {
                 onRegistrarCliente(
                     nombre,

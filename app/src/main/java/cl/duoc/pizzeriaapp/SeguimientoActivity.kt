@@ -34,12 +34,21 @@ import cl.duoc.pizzeriaapp.services.NotificacionPedidoService
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.providers.PedidosContentProvider
+import java.text.NumberFormat
+import java.util.Locale
+
+import android.content.ClipData
+import android.content.ContentUris
 
 @OptIn(ExperimentalMaterial3Api::class)
 class SeguimientoActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val pedidoEnlaceId = intent.getIntExtra(
+            "pedido_enlace_id",
+            -1
+        )
 
         setContent {
             PizzeriaAppTheme {
@@ -160,7 +169,6 @@ class SeguimientoActivity : ComponentActivity() {
                     }
                 }
 
-
                 // Observar los eventos del ViewModel.
                 LaunchedEffect(avisoPedido) {
 
@@ -213,6 +221,26 @@ class SeguimientoActivity : ComponentActivity() {
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp)
                         )
+
+
+                        if (pedidoEnlaceId > 0) {
+
+                            val pedidoEncontrado = pedidos.firstOrNull {
+                                it.idPedido == pedidoEnlaceId
+                            }
+
+                            Text(
+                                text = if (pedidoEncontrado != null) {
+                                    "Enlace externo: Pedido #$pedidoEnlaceId\n" +
+                                            "Estado: ${pedidoEncontrado.estado.descripcion}"
+                                } else {
+                                    "Pedido #$pedidoEnlaceId no disponible " +
+                                            "en esta sesión."
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
 
                         Button(
                             onClick = {
@@ -270,7 +298,6 @@ class SeguimientoActivity : ComponentActivity() {
                             modifier = Modifier.padding(16.dp)
                         )
 
-
                         ListadoPedidosScreen(
                             pedidos = pedidos,
                             cargando = cargando,
@@ -279,11 +306,61 @@ class SeguimientoActivity : ComponentActivity() {
                                 registroViewModel::avanzarEstadoPedido,
                             onCancelar =
                                 registroViewModel::cancelarPedido,
+
+
+                            onCompartir = { pedido ->
+                                val mensaje = """
+                                    PizzeriaApp - Resumen del pedido
+                            
+                                    Pedido #${pedido.idPedido}
+                                    Cliente: ${pedido.nombreCliente}
+                                    Estado: ${pedido.estado.descripcion}
+                                    Cantidad: ${pedido.cantidad}
+                                    Total: ${pedido.total}
+                                """.trimIndent()
+
+                                // URI específica del pedido seleccionado.
+                                val uriPedido = ContentUris.withAppendedId(
+                                    PedidosContentProvider.CONTENT_URI,
+                                    pedido.idPedido.toLong()
+                                )
+
+                                val intentCompartir = Intent(
+                                    Intent.ACTION_SEND
+                                ).apply {
+
+                                    type = "text/plain"
+
+                                    putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        mensaje
+                                    )
+
+                                    // Adjuntar la URI del ContentProvider.
+                                    clipData = ClipData.newUri(
+                                        contentResolver,
+                                        "Pedido #${pedido.idPedido}",
+                                        uriPedido
+                                    )
+
+                                    // Conceder acceso temporal de solo lectura.
+                                    addFlags(
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    )
+                                }
+
+                                startActivity(
+                                    Intent.createChooser(
+                                        intentCompartir,
+                                        "Compartir pedido con"
+                                    )
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
+
                     }
                 }
-
 
                 if (cargando) {
                     IndicadorProgreso(

@@ -31,6 +31,18 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Permitir abrir pedidos desde enlaces externos -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="pizzeriaapp"
+                    android:host="pedido"
+                    android:pathPrefix="/" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".SeguimientoActivity"

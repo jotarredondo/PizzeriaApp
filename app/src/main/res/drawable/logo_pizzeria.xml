@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+
+    <!-- Porción de pizza -->
+    <path
+        android:fillColor="#FFD36B"
+        android:pathData="M24,25 L104,25 L64,111 Z" />
+
+    <!-- Borde de la masa -->
+    <path
+        android:fillColor="#B86A35"
+        android:pathData="M24,25 Q64,6 104,25 L100,37 Q64,23 28,37 Z" />
+
+    <!-- Pepperoni -->
+    <path
+        android:fillColor="#C83C31"
+        android:pathData="M48,48 m-8,0 a8,8 0,1 0,16 0 a8,8 0,1 0,-16 0" />
+
+    <path
+        android:fillColor="#C83C31"
+        android:pathData="M77,53 m-8,0 a8,8 0,1 0,16 0 a8,8 0,1 0,-16 0" />
+
+    <path
+        android:fillColor="#C83C31"
+        android:pathData="M62,78 m-7,0 a7,7 0,1 0,14 0 a7,7 0,1 0,-14 0" />
+
+</vector>
