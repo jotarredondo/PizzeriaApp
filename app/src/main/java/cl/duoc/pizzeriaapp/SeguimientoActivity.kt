@@ -30,21 +30,51 @@ import androidx.core.content.ContextCompat
 import cl.duoc.pizzeriaapp.data.PedidoResumen
 import cl.duoc.pizzeriaapp.receivers.WifiEstadoReceiver
 import cl.duoc.pizzeriaapp.services.NotificacionPedidoService
-
+import cl.duoc.pizzeriaapp.auth.SesionPizzeria
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.providers.PedidosContentProvider
-import java.text.NumberFormat
-import java.util.Locale
-
 import android.content.ClipData
 import android.content.ContentUris
 
 @OptIn(ExperimentalMaterial3Api::class)
 class SeguimientoActivity : ComponentActivity() {
 
+    /**
+     * Redirige a MainActivity cuando
+     * no existe una sesión autenticada.
+     */
+    private fun regresarAlLogin() {
+        val intentLogin = Intent(
+            this,
+            MainActivity::class.java
+        ).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
+        startActivity(intentLogin)
+        finish()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Verificar nuevamente al regresar
+        // desde segundo plano.
+        if (!SesionPizzeria.autenticada) {
+            regresarAlLogin()
+        }
+    }
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!SesionPizzeria.autenticada) {
+            regresarAlLogin()
+            return
+        }
+
         val pedidoEnlaceId = intent.getIntExtra(
             "pedido_enlace_id",
             -1

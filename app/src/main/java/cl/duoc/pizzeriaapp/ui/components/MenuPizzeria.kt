@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Logout
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +68,24 @@ fun MenuPizzeria(
                             }
                         )
                     }
+                    HorizontalDivider()
+
+
+                    DropdownMenuItem(
+                        text = {
+                            Text("Cerrar sesión")
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Logout,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            desplegado = false
+                            onSeleccionar("Cerrar sesión")
+                        }
+                    )
                 }
             }
         }

@@ -27,15 +27,107 @@ import cl.duoc.pizzeriaapp.ui.screens.RegistroScreen
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.ui.screens.LoginScreen
+import cl.duoc.pizzeriaapp.ui.screens.RegistroAdministradorScreen
+import cl.duoc.pizzeriaapp.ui.screens.RecuperarContrasenaScreen
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        abrirPedidoDesdeEnlace(intent)
 
         setContent {
             PizzeriaAppTheme {
+
+                // EFT Semana 9: autenticación.
+                val authViewModel: AuthViewModel = viewModel(
+                    factory = AuthViewModel.Factory
+                )
+
+                val estadoAuth by authViewModel.estado.observeAsState(
+                    AuthUiState()
+                )
+
+                var recuperandoContrasena by rememberSaveable {
+                    mutableStateOf(false)
+                }
+
+                // Los enlaces externos solo se procesan
+                // después de iniciar sesión.
+                LaunchedEffect(estadoAuth.autenticado) {
+                    if (estadoAuth.autenticado) {
+                        abrirPedidoDesdeEnlace(intent)
+                    }
+                }
+
+                // Bloquear la interfaz principal
+                // mientras no exista una sesión autenticada.
+                if (!estadoAuth.autenticado) {
+
+                    when {
+
+                        // Primera ejecución o código recién generado.
+                        !estadoAuth.cuentaCreada ||
+                                (estadoAuth.codigoRecuperacion != null &&
+                                        !recuperandoContrasena) -> {
+
+                            RegistroAdministradorScreen(
+                                cargando = estadoAuth.cargando,
+                                error = estadoAuth.error,
+                                codigoRecuperacion =
+                                    estadoAuth.codigoRecuperacion,
+                                onRegistrar =
+                                    authViewModel::registrarAdministrador,
+                                onCodigoGuardado = {
+                                    authViewModel
+                                        .consumirCodigoRecuperacion()
+                                }
+                            )
+                        }
+
+                        // Recuperación de contraseña.
+                        recuperandoContrasena -> {
+
+                            RecuperarContrasenaScreen(
+                                cargando = estadoAuth.cargando,
+                                error = estadoAuth.error,
+                                codigoRecuperacion =
+                                    estadoAuth.codigoRecuperacion,
+                                onRecuperar =
+                                    authViewModel::recuperarContrasena,
+                                onCodigoGuardado = {
+                                    authViewModel
+                                        .consumirCodigoRecuperacion()
+
+                                    recuperandoContrasena = false
+                                },
+                                onVolver = {
+                                    authViewModel.limpiarError()
+                                    recuperandoContrasena = false
+                                }
+                            )
+                        }
+
+                        // Cuenta existente: mostrar Login.
+                        else -> {
+
+                            LoginScreen(
+                                onIngresar =
+                                    authViewModel::iniciarSesion,
+                                onRecuperar = {
+                                    authViewModel.limpiarError()
+                                    recuperandoContrasena = true
+                                },
+                                error = estadoAuth.error,
+                                cargando = estadoAuth.cargando
+                            )
+                        }
+                    }
+
+                    // No mostrar PizzeriaApp hasta autenticarse.
+                    return@PizzeriaAppTheme
+                }
+
                 val registroViewModel: RegistroViewModel = viewModel(
                     factory = RegistroViewModel.Factory
                 )
@@ -69,7 +161,14 @@ class MainActivity : ComponentActivity() {
 
                 val navegarA: (String) -> Unit = { destino ->
 
-                    if (destino == "Seguimiento") {
+                    if (destino == "Cerrar sesión") {
+
+                        authViewModel.cerrarSesion()
+                        recuperandoContrasena = false
+                        seccionActual = "Inicio"
+                        contenidoVisible = true
+
+                    } else if (destino == "Seguimiento") {
 
                         val intent = Intent(
                             this@MainActivity,
@@ -92,7 +191,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-
 
                 LaunchedEffect(Unit) {
                     contenidoVisible = true
