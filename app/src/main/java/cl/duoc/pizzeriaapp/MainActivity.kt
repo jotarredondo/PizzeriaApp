@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import cl.duoc.pizzeriaapp.ui.screens.LoginScreen
 import cl.duoc.pizzeriaapp.ui.screens.RegistroAdministradorScreen
 import cl.duoc.pizzeriaapp.ui.screens.RecuperarContrasenaScreen
+import cl.duoc.pizzeriaapp.ui.screens.GestionClientesScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -287,6 +288,13 @@ class MainActivity : ComponentActivity() {
             emptyList()
         )
 
+        val versionClientes by
+        registroViewModel.versionClientes.observeAsState(0)
+
+        val clientes = remember(versionClientes) {
+            registroViewModel.clientes.value.orEmpty()
+        }
+
         val cargandoRegistro by registroViewModel.cargando.observeAsState(
             false
         )
@@ -316,8 +324,13 @@ class MainActivity : ComponentActivity() {
                 "Productos" -> {
                     consultaViewModel.cargarProductos()
                 }
+
                 "Seguimiento" -> {
                     registroViewModel.cargarPedidos()
+                }
+
+                "Clientes" -> {
+                    registroViewModel.cargarClientes()
                 }
             }
         }
@@ -333,6 +346,21 @@ class MainActivity : ComponentActivity() {
                 onActualizar = registroViewModel::avanzarEstadoPedido,
                 onCancelar = registroViewModel::cancelarPedido,
                 modifier = modifier
+            )
+
+        } else if (seccionActual == "Clientes") {
+
+            GestionClientesScreen(
+                clientes = clientes,
+                versionClientes = versionClientes,
+                cargando = cargandoRegistro,
+                error = error,
+                onRegistrarCliente =
+                    registroViewModel::registrarCliente,
+                onActualizarCliente =
+                    registroViewModel::actualizarCliente,
+                onEliminarCliente =
+                    registroViewModel::eliminarCliente
             )
 
         } else {
@@ -357,7 +385,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    "Clientes", "Pedidos" -> {
+                    "Pedidos" -> {
                         RegistroScreen(
                             seccionActual = seccionActual,
                             resumen = resumen,

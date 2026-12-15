@@ -149,11 +149,6 @@ class LocalAuthRepository(context: Context) {
 
         Log.d(
             "EFT_AUTH",
-            "Código válido: ${verificar(codigo.trim(), "recuperacion")}"
-        )
-
-        Log.d(
-            "EFT_AUTH",
             "Longitud contraseña válida: ${nuevaContrasena.length >= 8}"
         )
 
@@ -173,6 +168,17 @@ class LocalAuthRepository(context: Context) {
             // Validación del código almacenado.
             verificar(codigo.trim(), "recuperacion")
         }
+
+        Log.d(
+            "EFT_AUTH",
+            "Modo demostración: $modoDemostracion"
+        )
+
+        Log.d(
+            "EFT_AUTH",
+            "Código aceptado por validación actual: $codigoValido"
+        )
+
         if (!codigoValido) {
             return null
         }

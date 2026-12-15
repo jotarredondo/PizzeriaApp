@@ -160,4 +160,87 @@ class RegistroPizzeriaTest {
         registro.avanzarEstadoPedido(idPedido)
     }
 
+
+    @Test
+    fun consultarClientesRegistrados() {
+        registro.registrarCliente(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl"
+        )
+
+        val clientes = registro.obtenerClientes()
+
+        assertEquals(1, clientes.size)
+        assertEquals("Ana Pérez", clientes.first().nombre)
+    }
+
+    @Test
+    fun actualizarClienteExistente() {
+        registro.registrarCliente(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl"
+        )
+
+        registro.actualizarCliente(
+            telefonoActual = "912345678",
+            nombre = "Ana González",
+            telefono = "912345678",
+            direccion = "Providencia",
+            correo = "ana@test.cl"
+        )
+
+        val cliente = registro.obtenerClientes().first()
+
+        assertEquals("Ana González", cliente.nombre)
+        assertEquals("Providencia", cliente.direccion)
+    }
+
+    @Test
+    fun actualizarClienteConPedidoAsociado() {
+        registrarPedidoPrueba()
+
+        registro.actualizarCliente(
+            telefonoActual = "912345678",
+            nombre = "Ana González",
+            telefono = "987654321",
+            direccion = "Providencia",
+            correo = "ana@test.cl"
+        )
+
+        assertEquals(
+            "Ana González",
+            registro.obtenerPedidos().first().nombreCliente
+        )
+        assertEquals(
+            2,
+            registro.obtenerPedidos().first().cantidad
+        )
+    }
+
+    @Test
+    fun eliminarClienteSinPedidos() {
+        registro.registrarCliente(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl"
+        )
+
+        registro.eliminarCliente("912345678")
+
+        assertEquals(0, registro.obtenerClientes().size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun impedirEliminarClienteConPedidos() {
+        registrarPedidoPrueba()
+
+        registro.eliminarCliente("912345678")
+    }
+
+
 }

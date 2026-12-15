@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import cl.duoc.pizzeriaapp.data.PedidoResumen
 import cl.duoc.pizzeriaapp.data.models.EstadoPedido
+import cl.duoc.pizzeriaapp.data.models.Cliente
 
 class RegistroViewModel(
     private val repository: PizzeriaRepository
@@ -34,6 +35,14 @@ class RegistroViewModel(
 
     val pedidos: LiveData<List<PedidoResumen>> = _pedidos
 
+    // EFT: lista observable de clientes.
+    private val _clientes = MutableLiveData<List<Cliente>>(
+        repository.obtenerClientes()
+    )
+
+    val clientes: LiveData<List<Cliente>> = _clientes
+    private val _versionClientes = MutableLiveData(0)
+    val versionClientes: LiveData<Int> = _versionClientes
 
     // Estado de procesamiento.
     private val _cargando = MutableLiveData(false)
@@ -73,6 +82,12 @@ class RegistroViewModel(
                 delay(1200)
 
                 _resumen.value = operacion()
+                // Refrescar los datos después de cada operación.
+                _clientes.value = repository.obtenerClientes()
+
+                // Forzar actualización visual incluso cuando
+                // Cliente.equals() considera iguales los registros.
+                _versionClientes.value = (_versionClientes.value ?: 0) + 1
                 _pedidos.value = repository.obtenerPedidos()
 
             } catch (e: CancellationException) {
@@ -103,6 +118,53 @@ class RegistroViewModel(
             )
         }
     }
+
+
+    /**
+     * EFT: consultar clientes registrados.
+     */
+    fun cargarClientes() {
+        try {
+            _clientes.value = repository.obtenerClientes()
+            _versionClientes.value = (_versionClientes.value ?: 0) + 1
+            _error.value = null
+
+        } catch (e: Exception) {
+            _error.value =
+                "No se pudo consultar la lista de clientes."
+        }
+    }
+
+    /**
+     * EFT: actualizar los datos de un cliente.
+     */
+    fun actualizarCliente(
+        telefonoActual: String,
+        nombre: String,
+        telefono: String,
+        direccion: String,
+        correo: String
+    ) {
+        ejecutarRegistro("Actualizando cliente...") {
+            repository.actualizarCliente(
+                telefonoActual = telefonoActual,
+                nombre = nombre,
+                telefono = telefono,
+                direccion = direccion,
+                correo = correo
+            )
+        }
+    }
+
+    /**
+     * EFT: eliminar un cliente sin pedidos asociados.
+     */
+    fun eliminarCliente(telefono: String) {
+        ejecutarRegistro("Eliminando cliente...") {
+            repository.eliminarCliente(telefono)
+        }
+    }
+
 
     fun registrarPedido(
         nombre: String,

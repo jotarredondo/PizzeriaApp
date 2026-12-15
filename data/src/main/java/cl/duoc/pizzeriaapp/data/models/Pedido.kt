@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.data.models
 
+
 import cl.duoc.pizzeriaapp.data.annotations.Promocionable
 import java.time.LocalDate
 

@@ -44,6 +44,102 @@ class RegistroPizzeria : PizzeriaRepository {
         return obtenerResumen()
     }
 
+
+    // EFT: READ - Consultar clientes registrados.
+    override fun obtenerClientes(): List<Cliente> {
+        return clientes.toList()
+    }
+
+    // EFT: UPDATE - Modificar datos de un cliente.
+    override fun actualizarCliente(
+        telefonoActual: String,
+        nombre: String,
+        telefono: String,
+        direccion: String,
+        correo: String
+    ): ResumenPizzeria {
+
+        val telefonoOriginal = telefonoActual.trim()
+
+        val indice = clientes.indexOfFirst {
+            it.contacto == telefonoOriginal
+        }
+
+        require(indice >= 0) {
+            "No se encontró el cliente."
+        }
+
+        val clienteActualizado = crearCliente(
+            nombre,
+            telefono,
+            direccion,
+            correo
+        )
+
+        // El teléfono identifica al cliente en
+        // el repositorio actual.
+        val telefonoDuplicado = clientes.any {
+            it.contacto == clienteActualizado.contacto &&
+                    it.contacto != telefonoOriginal
+        }
+
+        require(!telefonoDuplicado) {
+            "Ya existe otro cliente con ese teléfono."
+        }
+
+        clientes[indice] = clienteActualizado
+
+        // Mantener la relación entre pedidos
+        // existentes y el cliente actualizado.
+        for (i in pedidos.indices) {
+
+            val pedidoAnterior = pedidos[i]
+
+            if (pedidoAnterior.cliente.contacto ==
+                telefonoOriginal
+            ) {
+                pedidos[i] = Pedido(
+                    idPedido = pedidoAnterior.idPedido,
+                    cliente = clienteActualizado,
+                    detalles = pedidoAnterior.detalles,
+                    fecha = pedidoAnterior.fecha,
+                    periodoPromocion =
+                        pedidoAnterior.periodoPromocion,
+                    estado = pedidoAnterior.estado
+                )
+            }
+        }
+
+        return obtenerResumen()
+    }
+
+    // EFT: DELETE - Eliminar un cliente sin pedidos.
+    override fun eliminarCliente(
+        telefono: String
+    ): ResumenPizzeria {
+
+        val telefonoNormalizado = telefono.trim()
+
+        val cliente = clientes.find {
+            it.contacto == telefonoNormalizado
+        } ?: throw IllegalArgumentException(
+            "No se encontró el cliente."
+        )
+
+        // Evitar pedidos que apunten a clientes eliminados.
+        require(
+            pedidos.none {
+                it.cliente.contacto == telefonoNormalizado
+            }
+        ) {
+            "No se puede eliminar un cliente con pedidos asociados."
+        }
+
+        clientes.remove(cliente)
+
+        return obtenerResumen()
+    }
+
     fun registrarPedido(pedido: Pedido): ResumenPizzeria {
 
         // Asegurar que el cliente también esté registrado.
