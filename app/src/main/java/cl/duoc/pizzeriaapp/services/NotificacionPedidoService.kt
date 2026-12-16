@@ -24,6 +24,10 @@ class NotificacionPedidoService : Service() {
 
         private const val CANAL_SERVICIO = "servicio_pedidos"
         private const val CANAL_AVISOS = "avisos_pedidos"
+
+        const val EXTRA_CANTIDAD = "cantidad_pizzas"
+
+        private const val CANAL_PROMOCIONES = "promociones_pizzeria"
         private const val ID_SERVICIO = 7000
     }
 
@@ -55,6 +59,14 @@ class NotificacionPedidoService : Service() {
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )
+
+            notificaciones.createNotificationChannel(
+                NotificationChannel(
+                    CANAL_PROMOCIONES,
+                    "Promociones de PizzeriaApp",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+            )
         }
     }
 
@@ -69,6 +81,14 @@ class NotificacionPedidoService : Service() {
         ) ?: -1
 
         val estado = intent?.getStringExtra(EXTRA_ESTADO)
+
+        val cantidad = intent?.getIntExtra(
+            EXTRA_CANTIDAD, 0
+        ) ?: 0
+
+        val promocionAplicada =
+            estado == EstadoPedido.EN_CAMINO.name &&
+                    cantidad > 3
 
         val mensaje = when (estado) {
             EstadoPedido.EN_CAMINO.name ->
@@ -106,7 +126,10 @@ class NotificacionPedidoService : Service() {
                             Manifest.permission.POST_NOTIFICATIONS
                         ) == PackageManager.PERMISSION_GRANTED
 
+
             if (permisoConcedido) {
+
+                // Notificación automática del estado del pedido.
                 notificaciones.notify(
                     10000 + idPedido,
                     crearNotificacion(
@@ -117,6 +140,22 @@ class NotificacionPedidoService : Service() {
                         false
                     )
                 )
+
+                // EFT: notificación promocional automática.
+                if (promocionAplicada) {
+
+                    notificaciones.notify(
+                        20000 + idPedido,
+                        crearNotificacion(
+                            CANAL_PROMOCIONES,
+                            "Promoción - Pedido #$idPedido",
+                            "¡10 % de descuento aplicado " +
+                                    "por comprar más de 3 pizzas!",
+                            idPedido,
+                            false
+                        )
+                    )
+                }
             }
 
             stopForeground(STOP_FOREGROUND_REMOVE)

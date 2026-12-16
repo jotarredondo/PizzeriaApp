@@ -11,6 +11,7 @@ import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 import cl.duoc.pizzeriaapp.data.models.CategoriaProducto
 import cl.duoc.pizzeriaapp.data.models.TamanoPizza
 import java.util.Locale
+import java.time.LocalDateTime
 
 data class ResumenPizzeria (
     val totalClientes: Int,
@@ -23,6 +24,24 @@ class RegistroPizzeria : PizzeriaRepository {
     private val clientes = mutableListOf<Cliente>()
     private val pedidos = mutableListOf<Pedido>()
     private var siguienteIdPedido = 1001
+    private val historialPedidos =
+        mutableMapOf<Int, MutableList<EventoPedido>>()
+
+    private fun registrarEvento(
+        idPedido: Int,
+        descripcion: String
+    ) {
+        val eventos = historialPedidos.getOrPut(idPedido) {
+            mutableListOf()
+        }
+
+        eventos.add(
+            EventoPedido(
+                fechaHora = LocalDateTime.now(),
+                descripcion = descripcion
+            )
+        )
+    }
 
     private fun Pedido.toResumen(): PedidoResumen {
 
@@ -50,7 +69,8 @@ class RegistroPizzeria : PizzeriaRepository {
             tamanoPizza = tamanoPizza.descripcion,
             ingredientes = ingredientesPedido,
             preferenciasEntrega = preferenciasEntrega,
-            repartidorAsignado = repartidorAsignado
+            repartidorAsignado = repartidorAsignado,
+            historial = historialPedidos[idPedido]?.toList().orEmpty()
         )
     }
 
@@ -166,7 +186,6 @@ class RegistroPizzeria : PizzeriaRepository {
         return obtenerResumen()
     }
 
-
     fun registrarPedido(pedido: Pedido): ResumenPizzeria {
         require(pedidos.none { it.idPedido == pedido.idPedido }) {
             "Ya existe un pedido con ese identificador."
@@ -176,6 +195,10 @@ class RegistroPizzeria : PizzeriaRepository {
         siguienteIdPedido = maxOf(
             siguienteIdPedido,
             pedido.idPedido + 1
+        )
+        registrarEvento(
+            pedido.idPedido,
+            "Pedido creado - ${pedido.estado.descripcion}"
         )
         return obtenerResumen()
     }
@@ -304,7 +327,6 @@ class RegistroPizzeria : PizzeriaRepository {
         return pedido.toResumen()
     }
 
-
     // UPDATE: editar un pedido mientras está pendiente.
     override fun actualizarPedido(
         idPedido: Int,
@@ -347,9 +369,13 @@ class RegistroPizzeria : PizzeriaRepository {
 
         pedidos[indice] = actualizado
 
+        registrarEvento(
+            idPedido,
+            "Detalles del pedido actualizados"
+        )
+
         return actualizado.toResumen()
     }
-
 
     // DELETE: eliminar un pedido pendiente.
     override fun eliminarPedido(
@@ -367,6 +393,7 @@ class RegistroPizzeria : PizzeriaRepository {
         }
 
         pedidos.remove(pedido)
+        historialPedidos.remove(idPedido)
 
         return obtenerResumen()
     }
@@ -432,6 +459,33 @@ class RegistroPizzeria : PizzeriaRepository {
             ingredientes = ingredientes
         )
     }
+
+
+    /**
+     * EFT: permite consultar un pedido cuando
+     * coinciden el ID y el teléfono del cliente.
+     *
+     * No permite modificar datos.
+     */
+    override fun consultarPedidoCliente(
+        idPedido: Int,
+        telefono: String
+    ): PedidoResumen? {
+
+        val telefonoNormalizado = telefono.trim()
+
+        if (idPedido <= 0 || telefonoNormalizado.isBlank()) {
+            return null
+        }
+
+        val pedido = pedidos.firstOrNull {
+            it.idPedido == idPedido &&
+                    it.cliente.contacto == telefonoNormalizado
+        }
+
+        return pedido?.toResumen()
+    }
+
     override fun obtenerPedidos(): List<PedidoResumen> {
         return pedidos.map { it.toResumen() }
     }
@@ -467,6 +521,10 @@ class RegistroPizzeria : PizzeriaRepository {
         }
 
         pedido.cambiarEstado(siguienteEstado)
+        registrarEvento(
+            idPedido,
+            "Estado actualizado: ${siguienteEstado.descripcion}"
+        )
 
         return pedido.toResumen()
     }
@@ -490,6 +548,10 @@ class RegistroPizzeria : PizzeriaRepository {
         }
 
         pedido.cambiarEstado(EstadoPedido.CANCELADO)
+        registrarEvento(
+            idPedido,
+            "Pedido cancelado"
+        )
 
         return pedido.toResumen()
     }
@@ -526,6 +588,10 @@ class RegistroPizzeria : PizzeriaRepository {
         }
 
         pedido.repartidorAsignado = repartidor
+        registrarEvento(
+            idPedido,
+            "Repartidor asignado: $repartidor"
+        )
 
         return pedido.toResumen()
     }

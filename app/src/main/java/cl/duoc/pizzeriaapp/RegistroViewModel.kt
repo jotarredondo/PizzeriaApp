@@ -289,6 +289,19 @@ class RegistroViewModel(
         }
     }
 
+    /**
+     * EFT: consulta de solo lectura para clientes.
+     */
+    fun consultarPedidoCliente(
+        idPedido: Int,
+        telefono: String
+    ): PedidoResumen? {
+        return repository.consultarPedidoCliente(
+            idPedido,
+            telefono
+        )
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory =
             viewModelFactory {

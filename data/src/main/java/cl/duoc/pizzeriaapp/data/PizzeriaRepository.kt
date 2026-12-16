@@ -84,4 +84,9 @@ interface PizzeriaRepository {
         idPedido: Int,
         nombreRepartidor: String
     ): PedidoResumen
+
+    fun consultarPedidoCliente(
+        idPedido: Int,
+        telefono: String
+    ): PedidoResumen?
 }

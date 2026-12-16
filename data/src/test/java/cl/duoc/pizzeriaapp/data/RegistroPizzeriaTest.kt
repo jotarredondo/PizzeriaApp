@@ -384,4 +384,79 @@ class RegistroPizzeriaTest {
         )
     }
 
+
+    @Test
+    fun registrarHistorialDeEventosDelPedido() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        registro.asignarRepartidor(
+            idPedido,
+            "Carlos Soto"
+        )
+
+        registro.avanzarEstadoPedido(idPedido)
+
+        val historial = registro.obtenerPedidos()
+            .first().historial
+
+        assertEquals(3, historial.size)
+
+        org.junit.Assert.assertTrue(
+            historial[0].descripcion.contains("Pedido creado")
+        )
+
+        org.junit.Assert.assertTrue(
+            historial[1].descripcion.contains("Carlos Soto")
+        )
+
+        org.junit.Assert.assertTrue(
+            historial[2].descripcion.contains("En preparación")
+        )
+    }
+
+    @Test
+    fun clientePuedeConsultarSuPedido() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        val resultado = registro.consultarPedidoCliente(
+            idPedido,
+            "912345678"
+        )
+
+        org.junit.Assert.assertNotNull(resultado)
+
+        assertEquals(
+            idPedido,
+            resultado?.idPedido
+        )
+
+        assertEquals(
+            "Ana Pérez",
+            resultado?.nombreCliente
+        )
+    }
+
+    @Test
+    fun clienteNoPuedeConsultarPedidoAjeno() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        val resultado = registro.consultarPedidoCliente(
+            idPedido,
+            "999999999"
+        )
+
+        org.junit.Assert.assertNull(resultado)
+    }
 }

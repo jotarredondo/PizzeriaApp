@@ -117,6 +117,11 @@ class SeguimientoActivity : ComponentActivity() {
                         )
 
                         putExtra(
+                            NotificacionPedidoService.EXTRA_CANTIDAD,
+                            pedido.cantidad
+                        )
+
+                        putExtra(
                             NotificacionPedidoService.EXTRA_ESTADO,
                             pedido.estado.name
                         )

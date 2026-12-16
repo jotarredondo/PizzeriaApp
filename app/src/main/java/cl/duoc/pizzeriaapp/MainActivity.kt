@@ -32,6 +32,7 @@ import cl.duoc.pizzeriaapp.ui.screens.RegistroAdministradorScreen
 import cl.duoc.pizzeriaapp.ui.screens.RecuperarContrasenaScreen
 import cl.duoc.pizzeriaapp.ui.screens.GestionClientesScreen
 import cl.duoc.pizzeriaapp.ui.screens.GestionPedidosScreen
+import cl.duoc.pizzeriaapp.ui.screens.ConsultaPedidoClienteScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -54,6 +55,14 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
 
+                var consultaClienteAbierta by rememberSaveable {
+                    mutableStateOf(false)
+                }
+
+                val registroViewModel: RegistroViewModel = viewModel(
+                    factory = RegistroViewModel.Factory
+                )
+
                 // Los enlaces externos solo se procesan
                 // después de iniciar sesión.
                 LaunchedEffect(estadoAuth.autenticado) {
@@ -61,6 +70,23 @@ class MainActivity : ComponentActivity() {
                         abrirPedidoDesdeEnlace(intent)
                     }
                 }
+
+
+// EFT: consulta pública de pedidos.
+// No permite ingresar a la administración.
+                if (!estadoAuth.autenticado && consultaClienteAbierta) {
+
+                    ConsultaPedidoClienteScreen(
+                        onConsultar =
+                            registroViewModel::consultarPedidoCliente,
+                        onVolver = {
+                            consultaClienteAbierta = false
+                        }
+                    )
+
+                    return@PizzeriaAppTheme
+                }
+
 
                 // Bloquear la interfaz principal
                 // mientras no exista una sesión autenticada.
@@ -113,12 +139,16 @@ class MainActivity : ComponentActivity() {
                         // Cuenta existente: mostrar Login.
                         else -> {
 
+
                             LoginScreen(
                                 onIngresar =
                                     authViewModel::iniciarSesion,
                                 onRecuperar = {
                                     authViewModel.limpiarError()
                                     recuperandoContrasena = true
+                                },
+                                onConsultarPedido = {
+                                    consultaClienteAbierta = true
                                 },
                                 error = estadoAuth.error,
                                 cargando = estadoAuth.cargando
@@ -130,9 +160,7 @@ class MainActivity : ComponentActivity() {
                     return@PizzeriaAppTheme
                 }
 
-                val registroViewModel: RegistroViewModel = viewModel(
-                    factory = RegistroViewModel.Factory
-                )
+
 
                 val cargando by registroViewModel.cargando.observeAsState(false)
 

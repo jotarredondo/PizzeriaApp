@@ -48,7 +48,6 @@ fun MenuPizzeria(
                         listOf(
                             "Inicio" to Icons.Default.Home,
                             "Clientes" to Icons.Default.People,
-                            "Productos" to Icons.Default.LocalPizza,
                             "Pedidos" to Icons.Default.ShoppingCart,
                             "Seguimiento" to Icons.Default.List
                         )

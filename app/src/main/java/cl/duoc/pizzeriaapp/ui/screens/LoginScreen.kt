@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 fun LoginScreen(
     onIngresar: (String, String) -> Unit,
     onRecuperar: () -> Unit,
+    onConsultarPedido: () -> Unit,
     error: String? = null,
     cargando: Boolean = false
 ) {
@@ -111,6 +112,16 @@ fun LoginScreen(
             Text(
                 if (cargando) "Validando..." else "Iniciar sesión"
             )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onConsultarPedido,
+            enabled = !cargando,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Consultar mi pedido")
         }
     }
 }
