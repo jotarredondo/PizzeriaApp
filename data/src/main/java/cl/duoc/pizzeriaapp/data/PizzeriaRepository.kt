@@ -1,6 +1,15 @@
 package cl.duoc.pizzeriaapp.data
 
 import cl.duoc.pizzeriaapp.data.models.Cliente
+import cl.duoc.pizzeriaapp.data.models.TamanoPizza
+
+data class ConfiguracionPedido(
+    val tipoPizza: String,
+    val ingredientes: List<String>,
+    val cantidad: Int,
+    val tamanoPizza: TamanoPizza,
+    val preferenciasEntrega: String
+)
 
 interface PizzeriaRepository {
 
@@ -37,6 +46,28 @@ interface PizzeriaRepository {
         cantidad: Int
     ): ResumenPizzeria
 
+
+    // EFT: crear un pedido con pizza personalizada.
+    fun crearPedidoPersonalizado(
+        nombre: String,
+        telefono: String,
+        direccion: String,
+        correo: String,
+        configuracion: ConfiguracionPedido
+    ): PedidoResumen
+
+    // EFT: editar un pedido pendiente.
+    fun actualizarPedido(
+        idPedido: Int,
+        configuracion: ConfiguracionPedido
+    ): PedidoResumen
+
+    // EFT: eliminar un pedido pendiente.
+    fun eliminarPedido(
+        idPedido: Int
+    ): ResumenPizzeria
+
+
     fun obtenerPedidos(): List<PedidoResumen>
 
     fun avanzarEstadoPedido(
@@ -45,5 +76,12 @@ interface PizzeriaRepository {
 
     fun cancelarPedido(
         idPedido: Int
+    ): PedidoResumen
+    /**
+     * EFT: asignar un repartidor a un pedido activo.
+     */
+    fun asignarRepartidor(
+        idPedido: Int,
+        nombreRepartidor: String
     ): PedidoResumen
 }

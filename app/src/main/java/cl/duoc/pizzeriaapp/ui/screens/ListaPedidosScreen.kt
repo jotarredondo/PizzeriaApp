@@ -15,6 +15,10 @@ import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 import java.text.NumberFormat
 import java.util.Locale
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+
 @Composable
 fun ListadoPedidosScreen(
     pedidos: List<PedidoResumen>,
@@ -23,7 +27,8 @@ fun ListadoPedidosScreen(
     onActualizar: (Int) -> Unit,
     onCancelar: (Int) -> Unit,
     onCompartir: ((PedidoResumen) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAsignarRepartidor: (Int, String) -> Unit,
 ) {
     val moneda = remember {
         NumberFormat.getCurrencyInstance(
@@ -71,6 +76,9 @@ fun ListadoPedidosScreen(
                 EstadoPedido.CANCELADO,
                 EstadoPedido.RECHAZADO
             )
+            var menuRepartidoresAbierto by remember(pedido.idPedido) {
+                mutableStateOf(false)
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth()
@@ -95,6 +103,65 @@ fun ListadoPedidosScreen(
                         text = "Estado: ${pedido.estado.descripcion}",
                         style = MaterialTheme.typography.titleMedium
                     )
+
+                    Text(
+                        text = "Repartidor: " +
+                                (pedido.repartidorAsignado ?: "Sin asignar")
+                    )
+
+// Permitir asignaciones solo en pedidos activos.
+                    if (!estadoFinal) {
+
+                        Box {
+
+                            OutlinedButton(
+                                onClick = {
+                                    menuRepartidoresAbierto = true
+                                },
+                                enabled = !cargando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    if (pedido.repartidorAsignado == null) {
+                                        "Asignar repartidor"
+                                    } else {
+                                        "Cambiar repartidor"
+                                    }
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = menuRepartidoresAbierto,
+                                onDismissRequest = {
+                                    menuRepartidoresAbierto = false
+                                }
+                            ) {
+
+                                val repartidores = listOf(
+                                    "Carlos Soto",
+                                    "María López",
+                                    "Javier Rojas"
+                                )
+
+                                repartidores.forEach { nombre ->
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(nombre)
+                                        },
+                                        onClick = {
+                                            menuRepartidoresAbierto = false
+
+                                            onAsignarRepartidor(
+                                                pedido.idPedido,
+                                                nombre
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Button(
                         onClick = {

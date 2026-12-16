@@ -336,8 +336,8 @@ class SeguimientoActivity : ComponentActivity() {
                                 registroViewModel::avanzarEstadoPedido,
                             onCancelar =
                                 registroViewModel::cancelarPedido,
-
-
+                            onAsignarRepartidor =
+                                registroViewModel::asignarRepartidor,
                             onCompartir = { pedido ->
                                 val mensaje = """
                                     PizzeriaApp - Resumen del pedido

@@ -8,6 +8,9 @@ import cl.duoc.pizzeriaapp.data.models.Pizza
 import cl.duoc.pizzeriaapp.utils.Validaciones
 import java.time.LocalDate
 import cl.duoc.pizzeriaapp.data.models.EstadoPedido
+import cl.duoc.pizzeriaapp.data.models.CategoriaProducto
+import cl.duoc.pizzeriaapp.data.models.TamanoPizza
+import java.util.Locale
 
 data class ResumenPizzeria (
     val totalClientes: Int,
@@ -19,15 +22,35 @@ class RegistroPizzeria : PizzeriaRepository {
 
     private val clientes = mutableListOf<Cliente>()
     private val pedidos = mutableListOf<Pedido>()
-
+    private var siguienteIdPedido = 1001
 
     private fun Pedido.toResumen(): PedidoResumen {
+
+        val pizzas = detalles.filter {
+            it.producto.categoria == CategoriaProducto.PIZZA
+        }
+
+        val tiposPizza = pizzas.joinToString(", ") {
+            it.producto.nombre
+        }.ifBlank {
+            "Sin especificar"
+        }
+
+        val ingredientesPedido = pizzas
+            .flatMap { it.producto.ingredientes.keys }
+            .distinct()
+
         return PedidoResumen(
             idPedido = idPedido,
             nombreCliente = cliente.nombre,
             estado = estado,
             cantidad = detalles.sumOf { it.cantidad },
-            total = calcularTotal()
+            total = calcularTotal(),
+            tipoPizza = tiposPizza,
+            tamanoPizza = tamanoPizza.descripcion,
+            ingredientes = ingredientesPedido,
+            preferenciasEntrega = preferenciasEntrega,
+            repartidorAsignado = repartidorAsignado
         )
     }
 
@@ -98,14 +121,17 @@ class RegistroPizzeria : PizzeriaRepository {
             if (pedidoAnterior.cliente.contacto ==
                 telefonoOriginal
             ) {
+
                 pedidos[i] = Pedido(
                     idPedido = pedidoAnterior.idPedido,
                     cliente = clienteActualizado,
                     detalles = pedidoAnterior.detalles,
                     fecha = pedidoAnterior.fecha,
-                    periodoPromocion =
-                        pedidoAnterior.periodoPromocion,
-                    estado = pedidoAnterior.estado
+                    periodoPromocion = pedidoAnterior.periodoPromocion,
+                    estado = pedidoAnterior.estado,
+                    tamanoPizza = pedidoAnterior.tamanoPizza,
+                    preferenciasEntrega = pedidoAnterior.preferenciasEntrega,
+                    repartidorAsignado = pedidoAnterior.repartidorAsignado
                 )
             }
         }
@@ -140,16 +166,19 @@ class RegistroPizzeria : PizzeriaRepository {
         return obtenerResumen()
     }
 
+
     fun registrarPedido(pedido: Pedido): ResumenPizzeria {
-
-        // Asegurar que el cliente también esté registrado.
+        require(pedidos.none { it.idPedido == pedido.idPedido }) {
+            "Ya existe un pedido con ese identificador."
+        }
         registrarCliente(pedido.cliente)
-
         pedidos.add(pedido)
-
+        siguienteIdPedido = maxOf(
+            siguienteIdPedido,
+            pedido.idPedido + 1
+        )
         return obtenerResumen()
     }
-
 
     // Crear un cliente desde los datos del formulario.
     private fun crearCliente(
@@ -223,7 +252,7 @@ class RegistroPizzeria : PizzeriaRepository {
         )
 
         val pedido = Pedido(
-            idPedido = 1001 + pedidos.size,
+            idPedido = siguienteIdPedido,
             cliente = cliente,
             detalles = listOf(
                 DetallePedido(pizza, cantidad)
@@ -238,10 +267,174 @@ class RegistroPizzeria : PizzeriaRepository {
         return registrarPedido(pedido)
     }
 
+
+    // CREATE: registrar un pedido personalizado.
+    override fun crearPedidoPersonalizado(
+        nombre: String,
+        telefono: String,
+        direccion: String,
+        correo: String,
+        configuracion: ConfiguracionPedido
+    ): PedidoResumen {
+
+        val cliente = crearCliente(
+            nombre, telefono, direccion, correo
+        )
+
+        val pizza = construirPizza(configuracion)
+
+        val pedido = Pedido(
+            idPedido = siguienteIdPedido,
+            cliente = cliente,
+            detalles = listOf(
+                DetallePedido(pizza, configuracion.cantidad)
+            ),
+            fecha = LocalDate.now(),
+            periodoPromocion = PeriodoPromocion(
+                LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 15)
+            ),
+            tamanoPizza = configuracion.tamanoPizza,
+            preferenciasEntrega =
+                configuracion.preferenciasEntrega.trim()
+        )
+
+        registrarPedido(pedido)
+
+        return pedido.toResumen()
+    }
+
+
+    // UPDATE: editar un pedido mientras está pendiente.
+    override fun actualizarPedido(
+        idPedido: Int,
+        configuracion: ConfiguracionPedido
+    ): PedidoResumen {
+
+        val indice = pedidos.indexOfFirst {
+            it.idPedido == idPedido
+        }
+
+        require(indice >= 0) {
+            "No se encontró el pedido."
+        }
+
+        val anterior = pedidos[indice]
+
+        require(anterior.estado == EstadoPedido.PENDIENTE) {
+            "Solo se pueden editar pedidos pendientes."
+        }
+
+        val pizzaActualizada = construirPizza(configuracion)
+
+        val actualizado = Pedido(
+            idPedido = anterior.idPedido,
+            cliente = anterior.cliente,
+            detalles = listOf(
+                DetallePedido(
+                    pizzaActualizada,
+                    configuracion.cantidad
+                )
+            ),
+            fecha = anterior.fecha,
+            periodoPromocion = anterior.periodoPromocion,
+            estado = anterior.estado,
+            tamanoPizza = configuracion.tamanoPizza,
+            preferenciasEntrega =
+                configuracion.preferenciasEntrega.trim(),
+            repartidorAsignado = anterior.repartidorAsignado
+        )
+
+        pedidos[indice] = actualizado
+
+        return actualizado.toResumen()
+    }
+
+
+    // DELETE: eliminar un pedido pendiente.
+    override fun eliminarPedido(
+        idPedido: Int
+    ): ResumenPizzeria {
+
+        val pedido = pedidos.find {
+            it.idPedido == idPedido
+        } ?: throw IllegalArgumentException(
+            "No se encontró el pedido."
+        )
+
+        require(pedido.estado == EstadoPedido.PENDIENTE) {
+            "Solo se pueden eliminar pedidos pendientes."
+        }
+
+        pedidos.remove(pedido)
+
+        return obtenerResumen()
+    }
+
+    /**
+     * Construye una pizza personalizada.
+     * Los precios son valores académicos de demostración.
+     */
+    private fun construirPizza(
+        configuracion: ConfiguracionPedido
+    ): Pizza {
+
+        require(
+            Validaciones.cantidadPizzasValida(configuracion.cantidad)
+        ) {
+            "La cantidad debe estar entre 1 y 100."
+        }
+
+        val tipo = configuracion.tipoPizza.trim()
+            .lowercase(Locale.ROOT)
+
+        val (nombrePizza, precioBase) = when (tipo) {
+            "pepperoni" -> "Pepperoni" to 9990.0
+            "margarita" -> "Margarita" to 8990.0
+            "vegetariana" -> "Vegetariana" to 9490.0
+            else -> throw IllegalArgumentException(
+                "Tipo de pizza no válido."
+            )
+        }
+
+        val ingredientesSeleccionados = configuracion.ingredientes
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+        require(ingredientesSeleccionados.isNotEmpty()) {
+            "Debes seleccionar al menos un ingrediente."
+        }
+
+        val ingredientes = mutableMapOf(
+            "Masa" to 1,
+            "Salsa" to 1
+        )
+
+        ingredientesSeleccionados.forEach { ingrediente ->
+            ingredientes[ingrediente] =
+                if (ingrediente.equals("Queso", ignoreCase = true)) {
+                    2
+                } else {
+                    1
+                }
+        }
+
+        val factorTamano = when (configuracion.tamanoPizza) {
+            TamanoPizza.INDIVIDUAL -> 0.7
+            TamanoPizza.MEDIANA -> 1.0
+            TamanoPizza.FAMILIAR -> 1.5
+        }
+
+        return Pizza(
+            nombre = nombrePizza,
+            precio = precioBase * factorTamano,
+            ingredientes = ingredientes
+        )
+    }
     override fun obtenerPedidos(): List<PedidoResumen> {
         return pedidos.map { it.toResumen() }
     }
-
 
     override fun avanzarEstadoPedido(
         idPedido: Int
@@ -301,6 +494,41 @@ class RegistroPizzeria : PizzeriaRepository {
         return pedido.toResumen()
     }
 
+
+    /**
+     * EFT: asignación de repartidores.
+     * Solo se permite para pedidos no finalizados.
+     */
+    override fun asignarRepartidor(
+        idPedido: Int,
+        nombreRepartidor: String
+    ): PedidoResumen {
+
+        val pedido = pedidos.find {
+            it.idPedido == idPedido
+        } ?: throw IllegalArgumentException(
+            "No se encontró el pedido."
+        )
+
+        val repartidor = nombreRepartidor.trim()
+
+        require(repartidor.isNotBlank()) {
+            "Debes seleccionar un repartidor."
+        }
+
+        require(
+            pedido.estado != EstadoPedido.ENTREGADO &&
+                    pedido.estado != EstadoPedido.CANCELADO &&
+                    pedido.estado != EstadoPedido.RECHAZADO
+        ) {
+            "No se puede asignar un repartidor " +
+                    "a un pedido finalizado."
+        }
+
+        pedido.repartidorAsignado = repartidor
+
+        return pedido.toResumen()
+    }
 
     override fun obtenerResumen(): ResumenPizzeria {
         return ResumenPizzeria(

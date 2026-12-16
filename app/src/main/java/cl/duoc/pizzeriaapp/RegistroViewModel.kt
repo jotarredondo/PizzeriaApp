@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import cl.duoc.pizzeriaapp.data.PedidoResumen
 import cl.duoc.pizzeriaapp.data.models.EstadoPedido
 import cl.duoc.pizzeriaapp.data.models.Cliente
+import cl.duoc.pizzeriaapp.data.ConfiguracionPedido
 
 class RegistroViewModel(
     private val repository: PizzeriaRepository
@@ -165,7 +166,6 @@ class RegistroViewModel(
         }
     }
 
-
     fun registrarPedido(
         nombre: String,
         telefono: String,
@@ -180,6 +180,59 @@ class RegistroViewModel(
         }
     }
 
+    /**
+     * EFT: CREATE - Registrar un pedido personalizado.
+     */
+    fun crearPedidoPersonalizado(
+        nombre: String,
+        telefono: String,
+        direccion: String,
+        correo: String,
+        configuracion: ConfiguracionPedido
+    ) {
+        ejecutarRegistro("Registrando pedido...") {
+
+            repository.crearPedidoPersonalizado(
+                nombre = nombre,
+                telefono = telefono,
+                direccion = direccion,
+                correo = correo,
+                configuracion = configuracion
+            )
+
+            repository.obtenerResumen()
+        }
+    }
+
+    /**
+     * EFT: UPDATE - Modificar los detalles
+     * de un pedido pendiente.
+     */
+    fun actualizarPedido(
+        idPedido: Int,
+        configuracion: ConfiguracionPedido
+    ) {
+        ejecutarRegistro("Actualizando pedido...") {
+
+            repository.actualizarPedido(
+                idPedido = idPedido,
+                configuracion = configuracion
+            )
+
+            repository.obtenerResumen()
+        }
+    }
+
+    /**
+     * EFT: DELETE - Eliminar un pedido pendiente.
+     */
+    fun eliminarPedido(idPedido: Int) {
+
+        ejecutarRegistro("Eliminando pedido...") {
+
+            repository.eliminarPedido(idPedido)
+        }
+    }
 
     fun cargarPedidos() {
         try {
@@ -190,6 +243,25 @@ class RegistroViewModel(
         }
     }
 
+
+    /**
+     * EFT: asignar repartidor y actualizar
+     * la lista observable de pedidos.
+     */
+    fun asignarRepartidor(
+        idPedido: Int,
+        nombreRepartidor: String
+    ) {
+        ejecutarRegistro("Asignando repartidor...") {
+
+            repository.asignarRepartidor(
+                idPedido,
+                nombreRepartidor
+            )
+
+            repository.obtenerResumen()
+        }
+    }
 
     fun avanzarEstadoPedido(idPedido: Int) {
 

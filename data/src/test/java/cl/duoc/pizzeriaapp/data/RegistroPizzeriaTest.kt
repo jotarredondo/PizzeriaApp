@@ -3,6 +3,7 @@ package cl.duoc.pizzeriaapp.data
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import cl.duoc.pizzeriaapp.data.models.EstadoPedido
+import cl.duoc.pizzeriaapp.data.models.TamanoPizza
 
 class RegistroPizzeriaTest {
 
@@ -242,5 +243,145 @@ class RegistroPizzeriaTest {
         registro.eliminarCliente("912345678")
     }
 
+
+    private fun configuracionPrueba(
+        cantidad: Int = 2
+    ) = ConfiguracionPedido(
+        tipoPizza = "Pepperoni",
+        ingredientes = listOf("Queso", "Pepperoni"),
+        cantidad = cantidad,
+        tamanoPizza = TamanoPizza.MEDIANA,
+        preferenciasEntrega = "Tocar el timbre"
+    )
+
+    @Test
+    fun crearPedidoPersonalizado() {
+
+        val pedido = registro.crearPedidoPersonalizado(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl",
+            configuracionPrueba()
+        )
+
+        assertEquals("Pepperoni", pedido.tipoPizza)
+        assertEquals("Mediana", pedido.tamanoPizza)
+        assertEquals(2, pedido.cantidad)
+        assertEquals("Tocar el timbre", pedido.preferenciasEntrega)
+    }
+
+    @Test
+    fun actualizarPedidoPendiente() {
+
+        val pedido = registro.crearPedidoPersonalizado(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl",
+            configuracionPrueba()
+        )
+
+        val actualizado = registro.actualizarPedido(
+            pedido.idPedido,
+            configuracionPrueba(cantidad = 4)
+        )
+
+        assertEquals(pedido.idPedido, actualizado.idPedido)
+        assertEquals(4, actualizado.cantidad)
+    }
+
+    @Test
+    fun eliminarPedidoYConservarIdsUnicos() {
+
+        val primero = registro.crearPedidoPersonalizado(
+            "Ana Pérez",
+            "912345678",
+            "Santiago",
+            "ana@test.cl",
+            configuracionPrueba()
+        )
+
+        val segundo = registro.crearPedidoPersonalizado(
+            "Luis Pérez",
+            "987654321",
+            "Santiago",
+            "luis@test.cl",
+            configuracionPrueba()
+        )
+
+        registro.eliminarPedido(primero.idPedido)
+
+        val tercero = registro.crearPedidoPersonalizado(
+            "María Pérez",
+            "911111111",
+            "Santiago",
+            "maria@test.cl",
+            configuracionPrueba()
+        )
+
+        assertEquals(2, registro.obtenerPedidos().size)
+        org.junit.Assert.assertTrue(
+            tercero.idPedido > segundo.idPedido
+        )
+    }
+
+
+    @Test
+    fun asignarRepartidorAPedidoActivo() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        val actualizado = registro.asignarRepartidor(
+            idPedido,
+            "Carlos Soto"
+        )
+
+        assertEquals(
+            "Carlos Soto",
+            actualizado.repartidorAsignado
+        )
+
+        assertEquals(
+            "Carlos Soto",
+            registro.obtenerPedidos()
+                .first().repartidorAsignado
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun impedirAsignarRepartidorAPedidoEntregado() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        repeat(4) {
+            registro.avanzarEstadoPedido(idPedido)
+        }
+
+        registro.asignarRepartidor(
+            idPedido,
+            "Carlos Soto"
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rechazarRepartidorVacio() {
+
+        registrarPedidoPrueba()
+
+        val idPedido = registro.obtenerPedidos()
+            .first().idPedido
+
+        registro.asignarRepartidor(
+            idPedido,
+            "   "
+        )
+    }
 
 }

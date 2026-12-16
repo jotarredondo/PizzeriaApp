@@ -31,6 +31,7 @@ import cl.duoc.pizzeriaapp.ui.screens.LoginScreen
 import cl.duoc.pizzeriaapp.ui.screens.RegistroAdministradorScreen
 import cl.duoc.pizzeriaapp.ui.screens.RecuperarContrasenaScreen
 import cl.duoc.pizzeriaapp.ui.screens.GestionClientesScreen
+import cl.duoc.pizzeriaapp.ui.screens.GestionPedidosScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -325,6 +326,10 @@ class MainActivity : ComponentActivity() {
                     consultaViewModel.cargarProductos()
                 }
 
+                "Pedidos" -> {
+                    registroViewModel.cargarPedidos()
+                }
+
                 "Seguimiento" -> {
                     registroViewModel.cargarPedidos()
                 }
@@ -345,6 +350,7 @@ class MainActivity : ComponentActivity() {
                 error = error,
                 onActualizar = registroViewModel::avanzarEstadoPedido,
                 onCancelar = registroViewModel::cancelarPedido,
+                onAsignarRepartidor = registroViewModel::asignarRepartidor,
                 modifier = modifier
             )
 
@@ -363,6 +369,20 @@ class MainActivity : ComponentActivity() {
                     registroViewModel::eliminarCliente
             )
 
+
+        } else if (seccionActual == "Pedidos") {
+
+            GestionPedidosScreen(
+                pedidos = pedidos,
+                cargando = cargandoRegistro,
+                error = error,
+                onCrearPedido =
+                    registroViewModel::crearPedidoPersonalizado,
+                onActualizarPedido =
+                    registroViewModel::actualizarPedido,
+                onEliminarPedido =
+                    registroViewModel::eliminarPedido
+            )
         } else {
 
             Column(
